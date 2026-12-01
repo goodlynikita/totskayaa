@@ -204,9 +204,9 @@ function App() {
           initial={light ? false : { opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }}
           transition={{ duration: light ? 0 : 0.55 }}>
           <a href="#program">Программа</a>
+          <a href="#tariffs">Тарифы</a>
           <a href="#about">Об авторе</a>
           <a href="#results">Результаты</a>
-          <a href="#tariffs">Тарифы</a>
         </motion.nav>
       </header>
 
@@ -264,17 +264,6 @@ function App() {
           </Reveal>
         </section>
 
-        <section id="about" tabIndex={-1} className="section about" aria-labelledby="about-title">
-          <Reveal className="shell about-panel">
-            {config.media.author ? <Illustration media={config.media.author} className="author-portrait" /> :
-              <div className="about-ornaments" aria-hidden="true"><i /><i /><i /><i /></div>}
-            <p className="kicker">Вика Тоцкая</p>
-            <h2 className="display-heading" id="about-title">{copy.author.title}</h2>
-            <div className="author-bio">{copy.author.bio.map((line) => <ScrollLine key={line} text={line} light={light} />)}</div>
-            <p className="author-transition">{copy.author.transition}</p>
-          </Reveal>
-        </section>
-
         <section className="section bonuses" aria-labelledby="bonus-title">
           <Reveal className="shell">
             <h2 id="bonus-title">Бонусы</h2>
@@ -286,24 +275,6 @@ function App() {
             </div>
             <p className="section-intro">{copy.bonuses.note}</p>
           </Reveal>
-        </section>
-
-        <CourseResults light={light} />
-
-        <section className="section formats" aria-labelledby="format-title">
-          <Reveal className="shell">
-            <h2 id="format-title">Как всё будет проходить</h2>
-            <div className="format-grid">
-              {copy.formats.map(({ title, points }, index) => {
-                const Icon = formatIcons[index];
-                return <article key={title}><Icon aria-hidden="true" size={25} strokeWidth={1.6} /><h3>{title}</h3><Checklist items={points} /></article>;
-              })}
-            </div>
-          </Reveal>
-        </section>
-
-        <section className="section important" aria-labelledby="important-title">
-          <Reveal className="shell split"><h2 id="important-title">Важно</h2><Checklist items={copy.important} /></Reveal>
         </section>
 
         <section id="tariffs" tabIndex={-1} className="section tariffs" aria-labelledby="tariffs-title">
@@ -330,6 +301,65 @@ function App() {
           </Reveal>
         </section>
 
+        <section id="about" tabIndex={-1} className="section about" aria-labelledby="about-title">
+          <Reveal className="shell about-panel">
+            {config.media.author ? <Illustration media={config.media.author} className="author-portrait" /> :
+              <div className="about-ornaments" aria-hidden="true"><i /><i /><i /><i /></div>}
+            <p className="kicker">Вика Тоцкая</p>
+            <h2 className="display-heading" id="about-title">{copy.author.title}</h2>
+            <div className="author-bio">{copy.author.bio.map((line) => <ScrollLine key={line} text={line} light={light} />)}</div>
+            <p className="author-transition">{copy.author.transition}</p>
+          </Reveal>
+        </section>
+
+        <CourseResults light={light} />
+
+        <section className="section formats" aria-labelledby="format-title">
+          <Reveal className="shell">
+            <h2 id="format-title">Как всё будет проходить</h2>
+            <div className="format-grid">
+              {copy.formats.map(({ title, points }, index) => {
+                const Icon = formatIcons[index];
+                return <article key={title}><Icon aria-hidden="true" size={25} strokeWidth={1.6} /><h3>{title}</h3><Checklist items={points} /></article>;
+              })}
+            </div>
+          </Reveal>
+        </section>
+
+        <section className="section important" aria-labelledby="important-title">
+          <Reveal className="shell split"><h2 id="important-title">Важно</h2><Checklist items={copy.important} /></Reveal>
+        </section>
+
+        <section id="faq" className="section faq" aria-labelledby="faq-title">
+          <Reveal className="shell split">
+            <h2 id="faq-title">Частые вопросы</h2>
+            <div className="faq-list">
+              {copy.faq.map(({ question, answer }) => (
+                <details key={question}>
+                  <summary>{question}<ChevronDown className="chevron" size={21} aria-hidden="true" /></summary>
+                  <p>{answer}</p>
+                </details>
+              ))}
+            </div>
+          </Reveal>
+        </section>
+
+        <section id="cases" className="section cases" aria-labelledby="cases-title">
+          <Reveal className="shell split">
+            <h2 id="cases-title">Кейсы</h2>
+            {config.cases.length > 0 ? (
+              <div className="case-list">
+                {config.cases.map(({ title, description, media }) => (
+                  <article key={title}>
+                    <h3>{title}</h3><p>{description}</p>
+                    {media && <Illustration media={media} className="media" />}
+                  </article>
+                ))}
+              </div>
+            ) : <p className="pending-copy">Подтверждённые кейсы появятся здесь после согласования.</p>}
+          </Reveal>
+        </section>
+
         <section className="section final" aria-labelledby="final-title">
           <Reveal className="shell final-inner">
             <h2 id="final-title">{copy.final.title}</h2>
@@ -339,12 +369,21 @@ function App() {
         </section>
       </main>
 
-      <footer className="footer"><div className="shell footer-inner">
-        <a className="brand" href="#main">Дорогой СММ</a>
-        <span>Мини-курс Вики Тоцкой</span>
-        {footer.legalDetails && <small>{footer.legalDetails}</small>}
-        {[...footer.contacts, ...footer.documents].map(({ label, href }) => <a className="text-link" key={href} href={href}>{label}</a>)}
-      </div></footer>
+      <footer className="footer" id="contacts" aria-labelledby="footer-title">
+        <div className="shell split footer-inner">
+          <div>
+            <a className="brand" href="#main">Дорогой СММ</a>
+            <p>Мини-курс Вики Тоцкой</p>
+          </div>
+          <div className="footer-legal">
+            <h2 id="footer-title">Контакты и реквизиты</h2>
+            {footer.legalDetails && <p>{footer.legalDetails}</p>}
+            {[...footer.contacts, ...footer.documents].map(({ label, href }) => <a className="text-link" key={href} href={href}>{label}</a>)}
+            {!footer.legalDetails && footer.contacts.length === 0 && footer.documents.length === 0 &&
+              <p className="pending-copy">Контакты, реквизиты и документы появятся здесь перед стартом продаж.</p>}
+          </div>
+        </div>
+      </footer>
     </MotionConfig>
   );
 }

@@ -200,6 +200,12 @@ export const copy = {
       ]
     }
   ],
+  "faq": [
+    { "question": "Кому подойдёт курс?", "answer": "Курс для СММ-специалистов, которые уже ведут клиентов и хотят разобраться, как посчитать свой чек, объяснить цену и показать результат работы." },
+    { "question": "Сколько уроков и в каком формате?", "answer": "Четыре урока по 20–30 минут и бонусный урок. Все уроки в записи, после каждого основного урока есть короткое задание на своём проекте." },
+    { "question": "Можно ли собрать кейс без данных о выручке клиента?", "answer": "Да. В практикуме разберёшь, какие показатели можно использовать, как описать изменения и собрать кейс на подтверждённых данных." },
+    { "question": "Что добавляется на тарифе «С разбором»?", "answer": "Вика посмотрит твой прайс и КП, даст голосовую обратную связь и ответит на вопросы в течение недели." }
+  ],
   "final": {
     "title": "ПРИНЯТЬ УЧАСТИЕ",
     "caption": "ОПЛАТА В БОТЕ"
@@ -208,6 +214,7 @@ export const copy = {
 
 export const config: {
   telegram: { self: string | null; review: string | null };
+  cases: { title: string; description: string; media?: Media }[];
   media: {
     portrait: Media | null;
     author: Media | null;
@@ -219,6 +226,7 @@ export const config: {
   footer: { contacts: { label: string; href: string }[]; legalDetails: string | null; documents: { label: string; href: string }[] };
 } = {
   telegram: { self: null, review: null },
+  cases: [],
   media: { portrait: null, author: null, casePage: null, priceList: null, proposal: null, report: null },
   footer: { contacts: [], legalDetails: null, documents: [] },
 };
