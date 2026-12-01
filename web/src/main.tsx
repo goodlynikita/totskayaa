@@ -1,7 +1,7 @@
 import { createRoot } from 'react-dom/client';
 import { MotionConfig, motion, useReducedMotion, useScroll, useSpring, useTransform, type MotionValue, type Variants } from 'framer-motion';
-import { Check, ChevronDown, ClipboardList, FileText, Layers3, MessageCircle, Mic, Play } from 'lucide-react';
-import { useRef, type ReactNode } from 'react';
+import { Check, ChevronDown, ClipboardList, FileText, Layers3, MessageCircle, Mic, Play, ScanLine, ShieldCheck } from 'lucide-react';
+import { useRef, useState, type ReactNode } from 'react';
 import { config, copy } from './content';
 import '@fontsource-variable/manrope';
 import heroSculpture from './assets/hero-sculpture.webp';
@@ -267,15 +267,25 @@ function LessonList({ light }: { light: boolean | null }) {
 }
 
 function CaseSteps({ light }: { light: boolean | null }) {
+  const timeline = useRef<HTMLOListElement>(null);
+  const { scrollYProgress } = useScroll({ target: timeline, offset: ['start 0.88', 'end 0.56'] });
+
   return (
-    <motion.ol className="practice-steps" variants={sectionSequence} initial={light ? false : 'hidden'}
-      whileInView="visible" viewport={{ once: true, amount: 0.24 }}>
-      {copy.practice.steps.map(({ title, description }) => (
-        <motion.li key={title} variants={sectionItem}>
-          <h3>{title}</h3><p>{description}</p>
-        </motion.li>
-      ))}
-    </motion.ol>
+    <div className="practice-timeline">
+      <div className="practice-path" aria-hidden="true">
+        <motion.span className="practice-path-wide" style={{ scaleX: light ? 1 : scrollYProgress }} />
+        <motion.span className="practice-path-narrow" style={{ scaleY: light ? 1 : scrollYProgress }} />
+      </div>
+      <motion.ol ref={timeline} className="practice-steps" variants={sectionSequence} initial={light ? false : 'hidden'}
+        whileInView="visible" viewport={{ once: true, amount: 0.18 }}>
+        {copy.practice.steps.map(({ title, description }, index) => (
+          <motion.li key={title} variants={sectionItem}>
+            <span className="practice-step-number" aria-hidden="true">0{index + 1}</span>
+            <div><h3>{title}</h3><p>{description}</p></div>
+          </motion.li>
+        ))}
+      </motion.ol>
+    </div>
   );
 }
 
@@ -303,11 +313,106 @@ function PracticeSection({ light, standalone = false }: { light: boolean | null;
     <section id="practice" tabIndex={-1} className="section practice" aria-labelledby="practice-title">
       <div className="shell">
         <BlockHeading id="practice-title">{standalone ? 'Как собрать кейс' : 'Кейс без данных о выручке'}</BlockHeading>
-        <p className="block-intro">{copy.practice.result}.</p>
-        <div className="practice-board">
-          {config.media.casePage && <Illustration media={config.media.casePage} className="media" />}
-          <CaseSteps light={light} />
-          <p className="practice-note">{copy.practice.intro}</p>
+        <p className="block-intro">{copy.practice.intro}</p>
+        {config.media.casePage && <Illustration media={config.media.casePage} className="media" />}
+        <CaseSteps light={light} />
+        <motion.div className="practice-deliverable"
+          initial={light ? false : { opacity: 0.64, scale: 0.96 }}
+          whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true, amount: 0.4 }}
+          transition={{ duration: light ? 0 : 0.58, ease: [0.22, 1, 0.36, 1] }}>
+          <div className="practice-symbol" aria-hidden="true"><FileText size={27} strokeWidth={1.5} /></div>
+          <div><h3>Твой готовый кейс</h3><p>{copy.practice.result}.</p></div>
+        </motion.div>
+      </div>
+    </section>
+  );
+}
+
+function CourseComparison({ light }: { light: boolean | null }) {
+  const [selected, setSelected] = useState(0);
+  const buttons = useRef<(HTMLButtonElement | null)[]>([]);
+  const { topics, masha, vika } = copy.comparison;
+
+  return (
+    <section className="section reasons" aria-labelledby="reason-title" id="comparison">
+      <div className="shell">
+        <BlockHeading id="reason-title">Почему у Маши чек <span>30 тысяч?</span></BlockHeading>
+        <p className="block-intro">Сравни, как Маша и Вика объясняют клиенту, за что он платит.</p>
+        <div className="comparison-stage">
+          <div className="comparison-profiles">
+            {[masha, vika].map((person, index) => (
+              <motion.div className={'comparison-profile ' + (index ? 'profile-vika' : 'profile-masha')} key={person.name}
+                initial={light ? false : { opacity: 0.66, x: index ? 18 : -18 }}
+                whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true, amount: 0.24 }}
+                transition={{ duration: light ? 0 : 0.68, delay: light ? 0 : index * 0.14, ease: [0.22, 1, 0.36, 1] }}>
+                <h3>{person.name}</h3>
+                <p className="comparison-price">{person.price}<span>₽</span></p>
+                <p className="comparison-caption">{person.note} · за проект</p>
+              </motion.div>
+            ))}
+          </div>
+          <div className="comparison-tabs" role="tablist" aria-label="Что сравниваем" onKeyDown={(event) => {
+            const offsets: Record<string, number> = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 1, ArrowUp: -1 };
+            const offset = offsets[event.key];
+            if (offset === undefined && event.key !== 'Home' && event.key !== 'End') return;
+            event.preventDefault();
+            const next = event.key === 'Home' ? 0 : event.key === 'End' ? topics.length - 1 : (selected + offset + topics.length) % topics.length;
+            setSelected(next);
+            buttons.current[next]?.focus();
+          }}>
+            {topics.map((topic, index) => <button type="button" role="tab" key={topic.label} id={'comparison-tab-' + index}
+              aria-controls={'comparison-panel-' + index} aria-selected={selected === index} tabIndex={selected === index ? 0 : -1}
+              ref={element => { buttons.current[index] = element; }} onClick={() => setSelected(index)}>
+              {topic.label}
+            </button>)}
+          </div>
+          {topics.map((topic, index) => (
+            <div role="tabpanel" className="comparison-panel" key={topic.label} id={'comparison-panel-' + index}
+              aria-labelledby={'comparison-tab-' + index} tabIndex={0} hidden={selected !== index}>
+              {selected === index && <div className="comparison-answers">
+                {[topic.masha, topic.vika].map(([title, description], column) => (
+                  <motion.article key={title} className={column ? 'comparison-answer answer-vika' : 'comparison-answer'}
+                    initial={light ? false : { opacity: 0.42, y: 9 }} animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: light ? 0 : 0.38, delay: light ? 0 : column * 0.08, ease: 'easeOut' }}>
+                    <p className="comparison-owner">{column ? 'Вика' : 'Маша'}</p>
+                    <h3>{title}</h3><p>{description}</p>
+                  </motion.article>
+                ))}
+              </div>}
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function CourseEssentials({ light }: { light: boolean | null }) {
+  const icons = [FileText, ScanLine, ShieldCheck];
+
+  return (
+    <section className="section important" aria-labelledby="important-title">
+      <div className="shell">
+        <BlockHeading id="important-title">Важно</BlockHeading>
+        <div className="essentials-board">
+          <motion.div className="essentials-art" aria-hidden="true"
+            initial={light ? false : { opacity: 0.65, scale: 0.9, rotate: -4 }}
+            whileInView={{ opacity: 1, scale: 1, rotate: 0 }} viewport={{ once: true, amount: 0.3 }}
+            transition={{ duration: light ? 0 : 0.76, ease: [0.22, 1, 0.36, 1] }}>
+            <div className="essentials-document essentials-report"><Layers3 size={25} strokeWidth={1.6} /><b>Отчёт</b><i /><i /></div>
+            <div className="essentials-document essentials-proposal"><ClipboardList size={25} strokeWidth={1.6} /><b>КП</b><i /><i /></div>
+            <div className="essentials-document essentials-price"><FileText size={25} strokeWidth={1.6} /><b>Прайс</b><i /><i /></div>
+          </motion.div>
+          <motion.ul className="important-list" variants={sectionSequence} initial={light ? false : 'hidden'}
+            whileInView="visible" viewport={{ once: true, amount: 0.2 }}>
+            {copy.important.map(({ title, description }, index) => {
+              const Icon = icons[index];
+              return <motion.li key={title} variants={revealCards}>
+                <Icon size={23} strokeWidth={1.6} aria-hidden="true" />
+                <div><h3>{title}</h3><p>{description}</p></div>
+              </motion.li>;
+            })}
+          </motion.ul>
         </div>
       </div>
     </section>
@@ -394,17 +499,7 @@ function App() {
           </div>
         </section>
 
-        <section className="section reasons" aria-labelledby="reason-title">
-          <div className="shell">
-            <BlockHeading id="reason-title">Почему ты всё ещё работаешь за <span>30 тысяч?</span></BlockHeading>
-            <motion.ul className="reason-list" variants={sectionSequence} initial={light ? false : 'hidden'}
-              whileInView="visible" viewport={{ once: true, amount: 0.18 }}>
-              {copy.reasons.map(([title, description]) => <motion.li key={title} variants={revealCards}>
-                <h3>{title}</h3><p>{description}</p>
-              </motion.li>)}
-            </motion.ul>
-          </div>
-        </section>
+        <CourseComparison light={light} />
 
         <section id="program" tabIndex={-1} className="section program" aria-labelledby="program-title">
           <div className="shell">
@@ -480,15 +575,7 @@ function App() {
 
         <CourseFormat />
 
-        <section className="section important" aria-labelledby="important-title">
-          <div className="shell">
-            <BlockHeading id="important-title">Важно</BlockHeading>
-            <motion.ul className="important-list" variants={sectionSequence} initial={light ? false : 'hidden'}
-              whileInView="visible" viewport={{ once: true, amount: 0.2 }}>
-              {copy.important.map((item) => <motion.li key={item} variants={sectionItem}><Check size={22} aria-hidden="true" /><span>{item}</span></motion.li>)}
-            </motion.ul>
-          </div>
-        </section>
+        <CourseEssentials light={light} />
 
         <section id="faq" className="section faq" aria-labelledby="faq-title">
           <Reveal className="shell split">
