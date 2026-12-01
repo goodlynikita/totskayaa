@@ -5,13 +5,13 @@ import { useRef, useState, type ReactNode } from 'react';
 import { config, copy } from './content';
 import '@fontsource-variable/manrope';
 import heroSculpture from './assets/hero-sculpture.webp';
-import authorRing from './assets/author-ring.webp';
+import authorRibbon from './assets/author-ribbon.webp';
 import authorBow from './assets/author-bow.webp';
-import authorPendant from './assets/author-pendant.webp';
-import authorGem from './assets/author-gem.webp';
+import authorRose from './assets/author-rose.webp';
+import authorStar from './assets/author-star.webp';
 import './style.css';
 
-const authorOrnaments = [authorRing, authorBow, authorPendant, authorGem];
+const authorOrnaments = [authorRibbon, authorBow, authorRose, authorStar];
 
 const sectionSequence: Variants = {
   visible: { transition: { staggerChildren: 0.11 } },
