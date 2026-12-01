@@ -103,6 +103,7 @@ export const copy = {
       "Как собрать аккуратную страницу кейса с помощью ИИ, не выдумывая результаты и не раскрывая данные клиента.",
       "Как встроить ссылку на кейс в КП, портфолио и собственный блог."
     ],
+    "steps": ["Задача", "Что сделали", "Результат", "Вывод"],
     "result": "Оформляем один настоящий кейс в виде страницы, которую можно отправлять клиентам"
   },
   "author": {
@@ -206,14 +207,11 @@ export const copy = {
     { "question": "Можно ли собрать кейс без данных о выручке клиента?", "answer": "Да. В практикуме разберёшь, какие показатели можно использовать, как описать изменения и собрать кейс на подтверждённых данных." },
     { "question": "Что добавляется на тарифе «С разбором»?", "answer": "Вика посмотрит твой прайс и КП, даст голосовую обратную связь и ответит на вопросы в течение недели." }
   ],
-  "final": {
-    "title": "ПРИНЯТЬ УЧАСТИЕ",
-    "caption": "ОПЛАТА В БОТЕ"
-  }
+  "final": { "title": "Принять участие" }
 };
 
 export const config: {
-  telegram: { self: string | null; review: string | null };
+  payment: { self: string | null; review: string | null };
   cases: { title: string; description: string; media?: Media }[];
   media: {
     portrait: Media | null;
@@ -225,7 +223,7 @@ export const config: {
   };
   footer: { contacts: { label: string; href: string }[]; legalDetails: string | null; documents: { label: string; href: string }[] };
 } = {
-  telegram: { self: null, review: null },
+  payment: { self: null, review: null },
   cases: [],
   media: { portrait: null, author: null, casePage: null, priceList: null, proposal: null, report: null },
   footer: { contacts: [], legalDetails: null, documents: [] },

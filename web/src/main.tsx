@@ -1,11 +1,20 @@
 import { createRoot } from 'react-dom/client';
-import { MotionConfig, motion, useReducedMotion, useScroll, useSpring, useTransform, type MotionValue } from 'framer-motion';
+import { MotionConfig, motion, useReducedMotion, useScroll, useSpring, useTransform, type MotionValue, type Variants } from 'framer-motion';
 import { Check, ChevronDown, CircleHelp, ClipboardList, FileText, Layers3, MessageCircle, Pause, Play } from 'lucide-react';
 import { useRef, useState, type ReactNode } from 'react';
 import { config, copy } from './content';
 import '@fontsource-variable/manrope';
 import heroSculpture from './assets/hero-sculpture.webp';
 import './style.css';
+
+const sectionSequence: Variants = {
+  visible: { transition: { staggerChildren: 0.11 } },
+};
+
+const sectionItem: Variants = {
+  hidden: { opacity: 0.35, y: 25 },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.55, ease: 'easeOut' } },
+};
 
 function Reveal({ children, className }: { children: ReactNode; className?: string }) {
   const light = useReducedMotion();
@@ -225,15 +234,20 @@ function App() {
         </section>
 
         <section className="section reasons" aria-labelledby="reason-title">
-          <Reveal className="shell">
-            <h2 id="reason-title">Почему ты всё ещё<br className="wide-break" /> работаешь за 30 тысяч?</h2>
-            <div className="reason-grid">
-              {copy.reasons.map(([title, description]) => (
-                <div key={title}><h3>{title}</h3><p><span className="reason-equals">= </span>{description}</p></div>
-              ))}
+          <div className="shell">
+            <div className="split reasons-layout">
+              <Reveal><h2 id="reason-title">Почему ты всё ещё работаешь за <span>30 тысяч?</span></h2></Reveal>
+              <motion.ul className="reason-list" variants={sectionSequence} initial={light ? false : 'hidden'} whileInView="visible" viewport={{ once: true, amount: 0.16 }}>
+                {copy.reasons.map(([title, description]) => (
+                  <motion.li key={title} variants={sectionItem}>
+                    <span className="reason-equals" aria-hidden="true">=</span>
+                    <div><h3>{title}</h3><p>{description}</p></div>
+                  </motion.li>
+                ))}
+              </motion.ul>
             </div>
-            <div className="promise"><h3>{copy.promise.title}</h3><Checklist items={copy.promise.points} /></div>
-          </Reveal>
+            <Reveal className="promise"><h3>{copy.promise.title.replace(/:$/, '')}</h3><Checklist items={copy.promise.points} /></Reveal>
+          </div>
         </section>
 
         <section id="program" tabIndex={-1} className="section program" aria-labelledby="program-title">
@@ -252,28 +266,37 @@ function App() {
           </Reveal>
         </section>
 
-        <section className="section practice" aria-labelledby="practice-title">
-          <Reveal className="shell split practice-grid">
-            <div><h2 id="practice-title">{copy.practice.title}</h2><p className="section-intro">{copy.practice.intro}</p></div>
+        <section id="practice" className="section practice" aria-labelledby="practice-title">
+          <div className="shell split practice-grid">
             <div>
-              {config.media.casePage && <Illustration media={config.media.casePage} className="media" />}
-              <Checklist items={copy.practice.points} />
-              <p className="lesson-result"><strong>Практика</strong>{copy.practice.result}</p>
+              <Reveal><h2 id="practice-title">{copy.practice.title}</h2><p className="section-intro">{copy.practice.intro}</p></Reveal>
+              <Reveal className="practice-points"><Checklist items={copy.practice.points} /></Reveal>
             </div>
-          </Reveal>
+            <Reveal className="practice-sheet">
+              {config.media.casePage ? <Illustration media={config.media.casePage} className="media" /> : <>
+                <h3><FileText aria-hidden="true" size={23} /> Структура кейса</h3>
+                <motion.ol className="practice-steps" variants={sectionSequence} initial={light ? false : 'hidden'} whileInView="visible" viewport={{ once: true, amount: 0.25 }}>
+                  {copy.practice.steps.map((step) => <motion.li key={step} variants={sectionItem}>{step}</motion.li>)}
+                </motion.ol>
+              </>}
+              <p className="practice-result"><Check aria-hidden="true" size={20} />{copy.practice.result}</p>
+            </Reveal>
+          </div>
         </section>
 
         <section className="section bonuses" aria-labelledby="bonus-title">
-          <Reveal className="shell">
-            <h2 id="bonus-title">Бонусы</h2>
-            <div className="bonus-grid">
+          <div className="shell">
+            <Reveal className="bonus-heading"><h2 id="bonus-title">Бонусы</h2><p>{copy.bonuses.note}</p></Reveal>
+            <motion.ul className="bonus-grid" variants={sectionSequence} initial={light ? false : 'hidden'} whileInView="visible" viewport={{ once: true, amount: 0.12 }}>
               {copy.bonuses.items.map((item, index) => {
                 const Icon = bonusIcons[index];
-                return <article key={item}><Icon aria-hidden="true" size={24} strokeWidth={1.5} /><h3>{item}</h3></article>;
+                return <motion.li className="bonus-card" key={item} variants={sectionItem}>
+                  <div className="bonus-figure" aria-hidden="true"><div className="bonus-paper"><Icon size={32} strokeWidth={1.4} /><span /><span /><span /></div></div>
+                  <h3>{item}</h3>
+                </motion.li>;
               })}
-            </div>
-            <p className="section-intro">{copy.bonuses.note}</p>
-          </Reveal>
+            </motion.ul>
+          </div>
         </section>
 
         <section id="tariffs" tabIndex={-1} className="section tariffs" aria-labelledby="tariffs-title">
@@ -281,7 +304,7 @@ function App() {
             <h2 id="tariffs-title">Тарифы</h2>
             <div className="tariff-grid">
               {copy.plans.map((plan, index) => {
-                const url = index === 0 ? config.telegram.self : config.telegram.review;
+                const url = index === 0 ? config.payment.self : config.payment.review;
                 const noteId = 'payment-preview-' + index;
                 return (
                   <article className="plan" key={plan.title}>
@@ -290,7 +313,7 @@ function App() {
                     <p className="plan-audience">{plan.audience}</p>
                     <Checklist items={plan.points} />
                     <div className="plan-action">
-                      {url ? <a className="button" href={url} aria-label={'Выбрать тариф «' + plan.title + '» в Telegram'}>Выбрать тариф</a> :
+                      {url ? <a className="button" href={url} aria-label={'Выбрать тариф «' + plan.title + '»'}>Выбрать тариф</a> :
                         <><button className="button" type="button" aria-disabled="true" aria-describedby={noteId} aria-label={'Выбрать тариф «' + plan.title + '»'}>Выбрать тариф</button><p id={noteId}>Ссылка на оплату будет подключена</p></>}
                     </div>
                   </article>
@@ -347,23 +370,28 @@ function App() {
           <Reveal className="shell split">
             <h2 id="cases-title">Кейсы</h2>
             {config.cases.length > 0 ? (
-              <div className="case-list">
+              <motion.div className="case-list" variants={sectionSequence} initial={light ? false : 'hidden'} whileInView="visible" viewport={{ once: true, amount: 0.16 }}>
                 {config.cases.map(({ title, description, media }) => (
-                  <article key={title}>
+                  <motion.article key={title} variants={sectionItem}>
                     <h3>{title}</h3><p>{description}</p>
                     {media && <Illustration media={media} className="media" />}
-                  </article>
+                  </motion.article>
                 ))}
-              </div>
-            ) : <p className="pending-copy">Подтверждённые кейсы появятся здесь после согласования.</p>}
+              </motion.div>
+            ) : <div className="case-card">
+              <FileText aria-hidden="true" size={26} strokeWidth={1.5} />
+              <div><h3>Кейс на своём проекте</h3><p>{copy.practice.result}.</p><a className="text-link" href="#practice">Подробнее о практикуме</a></div>
+            </div>}
           </Reveal>
         </section>
 
         <section className="section final" aria-labelledby="final-title">
           <Reveal className="shell final-inner">
             <h2 id="final-title">{copy.final.title}</h2>
-            <p className="kicker">{copy.final.caption}</p>
-            <a className="button button-cream" href="#tariffs">Выбрать формат</a>
+            <div className="final-action">
+              <p>От {priceFormatter.format(Math.min(...copy.plans.map(({ price }) => price)))}</p>
+              <a className="button" href="#tariffs">Выбрать формат</a>
+            </div>
           </Reveal>
         </section>
       </main>
