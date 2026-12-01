@@ -104,7 +104,7 @@ function HeroScene({ title, offer, light }: { title: string; offer: string; ligh
           <motion.div className="hero-actions" initial={light ? false : { opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: light ? 0 : 0.45 }}>
             <p className="hero-facts"><span>{copy.hero.duration}</span><span>{copy.hero.format}</span></p>
             <a className="button button-cream" href="#tariffs">Выбрать формат</a>
-            <a className="text-link" href="./program/">Посмотреть программу</a>
+            <a className="text-link" href="#program">Посмотреть программу</a>
           </motion.div>
         </div>
       </div>
@@ -210,10 +210,10 @@ function SiteNav({ light }: { light: boolean | null }) {
       <motion.nav className="shell header-inner" aria-label="Навигация по сайту"
         initial={light ? false : { opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }}
         transition={{ duration: light ? 0 : 0.55 }}>
-        <a href={home} aria-current={!page ? 'page' : undefined}>Главная</a>
-        <a href={home + 'program/'} aria-current={page === 'program' ? 'page' : undefined}>Программа</a>
-        <a href={home + 'practice/'} aria-current={page === 'practice' ? 'page' : undefined}>Практикум</a>
-        <a href={home + '#tariffs'}>Тарифы</a>
+        <a href={page ? home : '#main'} aria-current={!page ? 'page' : undefined}>Главная</a>
+        <a href={page ? home + '#program' : '#program'}>Программа</a>
+        <a href={page ? home + '#practice' : '#practice'}>Практикум</a>
+        <a href={page ? home + '#tariffs' : '#tariffs'}>Тарифы</a>
       </motion.nav>
     </header>
   );
@@ -228,10 +228,14 @@ function LessonList({ light }: { light: boolean | null }) {
           transition={{ duration: light ? 0 : 0.45, delay: light ? 0 : index * 0.05 }}>
           <summary>
             <span className="lesson-number" aria-hidden="true">{index === copy.lessons.length - 1 ? '+' : String(index + 1).padStart(2, '0')}</span>
-            <span><span className="lesson-label">{lesson.label}</span><span className="lesson-title">{lesson.title}</span></span>
+            <span>
+              <span className="lesson-label">{lesson.label}</span>
+              <span className="lesson-title">{lesson.title}</span>
+              <span className="lesson-outcome">{lesson.result}</span>
+            </span>
             <ChevronDown className="chevron" size={24} aria-hidden="true" />
           </summary>
-          <div className="lesson-content"><Checklist items={lesson.points} /><p className="lesson-result"><strong>Результат</strong>{lesson.result}</p></div>
+          <div className="lesson-content"><Checklist items={lesson.points} /></div>
         </motion.details>
       ))}
     </div>
@@ -266,6 +270,38 @@ function CaseList({ light }: { light: boolean | null }) {
   );
 }
 
+function PracticeSection({ light, standalone = false }: { light: boolean | null; standalone?: boolean }) {
+  return (
+    <section id="practice" tabIndex={-1} className="section practice" aria-labelledby="practice-title">
+      <div className="shell">
+        <Reveal className="split practice-heading">
+          <h2 id="practice-title">{standalone ? 'Как собрать кейс' : 'Кейс без данных о выручке'}</h2>
+          <p>{copy.practice.result}.</p>
+        </Reveal>
+        {config.media.casePage ? <Illustration media={config.media.casePage} className="media" /> : <CaseSteps light={light} />}
+        <details className="practice-details">
+          <summary>Что разберём на практикуме<ChevronDown className="chevron" size={22} aria-hidden="true" /></summary>
+          <p className="section-intro">{copy.practice.intro}</p>
+          <Checklist items={copy.practice.points} />
+        </details>
+      </div>
+    </section>
+  );
+}
+
+function CourseFormat() {
+  return (
+    <section className="section formats" aria-labelledby="format-title">
+      <div className="shell">
+        <Reveal><h2 id="format-title">Как проходит обучение</h2></Reveal>
+        <div className="format-grid">
+          {copy.formats.map(({ title, points }) => <article key={title}><h3>{title}</h3><Checklist items={points} /></article>)}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function DetailPage({ light }: { light: boolean | null }) {
   const isPractice = page === 'practice';
   return (
@@ -277,24 +313,14 @@ function DetailPage({ light }: { light: boolean | null }) {
         </Reveal>
       </section>
       {isPractice ? <>
-        <section className="section practice">
-          <div className="shell split practice-grid">
-            <div><h2>Как собрать кейс</h2><p className="section-intro">{copy.practice.intro}</p><div className="practice-points"><Checklist items={copy.practice.points} /></div></div>
-            <div className="practice-sheet">
-              {config.media.casePage ? <Illustration media={config.media.casePage} className="media" /> : <><h3>Структура кейса</h3><CaseSteps light={light} /></>}
-              <p className="practice-result"><Check aria-hidden="true" size={20} />{copy.practice.result}</p>
-            </div>
-          </div>
-        </section>
+        <PracticeSection light={light} standalone />
         <CaseList light={light} />
       </> : <>
         <section className="section program">
           <div className="shell"><h2 className="display-heading">Содержание уроков</h2><LessonList light={light} /></div>
         </section>
         <section className="section detail-note"><div className="shell split"><h2>{copy.promise.title.replace(/:$/, '')}</h2><Checklist items={copy.promise.points} /></div></section>
-        <section className="section formats"><div className="shell"><h2>Как проходит обучение</h2><div className="format-grid">
-          {copy.formats.map(({ title, points }) => <article key={title}><h3>{title}</h3><Checklist items={points} /></article>)}
-        </div></div></section>
+        <CourseFormat />
       </>}
       <div className="shell detail-links">
         <a className="text-link" href={home + (isPractice ? 'program/' : 'practice/')}>{isPractice ? 'Смотреть программу' : 'Смотреть практикум'}</a>
@@ -325,7 +351,7 @@ function App() {
             <ul className="audience-list">
               {copy.audience.map((text) => {
                 const separator = text.indexOf(':');
-                return <li key={text}><details><summary>{text.slice(0, separator)}<ChevronDown size={20} className="chevron" aria-hidden="true" /></summary><p>{text.slice(separator + 2)}</p></details></li>;
+                return <li key={text}><h3>{text.slice(0, separator)}</h3><p>{text.slice(separator + 2)}</p></li>;
               })}
             </ul>
           </div>
@@ -335,32 +361,19 @@ function App() {
           <div className="shell">
             <Reveal><h2 id="reason-title">Почему ты всё ещё работаешь за <span>30 тысяч?</span></h2></Reveal>
             <ul className="reason-list">
-              {copy.reasons.map(([title, description]) => <li key={title}><details>
-                <summary>{title}<ChevronDown size={20} className="chevron" aria-hidden="true" /></summary><p>{description}</p>
-              </details></li>)}
+              {copy.reasons.map(([title, description]) => <li key={title}><h3>{title}</h3><p>{description}</p></li>)}
             </ul>
           </div>
         </section>
 
-        <section id="program" tabIndex={-1} className="section program program-preview" aria-labelledby="program-title">
+        <section id="program" tabIndex={-1} className="section program" aria-labelledby="program-title">
           <div className="shell">
-            <Reveal><h2 className="display-heading" id="program-title">Программа</h2></Reveal>
-            <ol className="program-index">
-              {copy.lessons.map((lesson, index) => <li key={lesson.label}>
-                <span className="lesson-number" aria-label={lesson.label}>{index === copy.lessons.length - 1 ? '+' : String(index + 1).padStart(2, '0')}</span>
-                <span>{lesson.title}</span>
-              </li>)}
-            </ol>
-            <a className="button" href="./program/">Подробная программа</a>
+            <Reveal className="program-heading"><h2 className="display-heading" id="program-title">Программа</h2><p>{copy.hero.format}</p></Reveal>
+            <LessonList light={light} />
           </div>
         </section>
 
-        <section id="practice" className="section practice-preview" aria-labelledby="practice-title">
-          <div className="shell split">
-            <Reveal><h2 id="practice-title">Кейс без данных о выручке</h2></Reveal>
-            <div><p>{copy.practice.result}.</p><a href="./practice/" className="text-link">Смотреть практикум</a></div>
-          </div>
-        </section>
+        <PracticeSection light={light} />
 
         <section className="section bonuses" aria-labelledby="bonus-title">
           <div className="shell">
@@ -411,8 +424,18 @@ function App() {
 
         <CourseResults light={light} />
 
+        <CourseFormat />
+
         <section className="section important" aria-labelledby="important-title">
-          <div className="shell split"><h2 id="important-title">Важно</h2><Checklist items={copy.important} /></div>
+          <div className="shell split">
+            <h2 id="important-title">Важно</h2>
+            <div><Checklist items={copy.important} />
+              <details className="promise-details">
+                <summary>{copy.promise.title.replace(/:$/, '')}<ChevronDown className="chevron" size={20} aria-hidden="true" /></summary>
+                <Checklist items={copy.promise.points} />
+              </details>
+            </div>
+          </div>
         </section>
 
         <section id="faq" className="section faq" aria-labelledby="faq-title">
@@ -446,7 +469,7 @@ function App() {
       <footer className="footer" id="contacts" aria-labelledby="footer-title">
         <div className="shell split footer-inner">
           <div>
-            <a className="brand" href={home}>Дорогой СММ</a>
+            <a className="brand" href={page ? home : '#main'}>Дорогой СММ</a>
             <p>Мини-курс Вики Тоцкой</p>
           </div>
           <div className="footer-legal">
