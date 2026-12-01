@@ -1,11 +1,17 @@
 import { createRoot } from 'react-dom/client';
-import { MotionConfig, motion, useReducedMotion, useScroll, useSpring, useTransform, type MotionValue, type Variants } from 'framer-motion';
+import { MotionConfig, motion, useInView, useReducedMotion, useScroll, useSpring, useTransform, type MotionValue, type Variants } from 'framer-motion';
 import { Check, ChevronDown, ClipboardList, FileText, Layers3, MessageCircle, Mic, Play, ScanLine, ShieldCheck } from 'lucide-react';
 import { useRef, useState, type ReactNode } from 'react';
 import { config, copy } from './content';
 import '@fontsource-variable/manrope';
 import heroSculpture from './assets/hero-sculpture.webp';
+import authorRing from './assets/author-ring.webp';
+import authorBow from './assets/author-bow.webp';
+import authorPendant from './assets/author-pendant.webp';
+import authorGem from './assets/author-gem.webp';
 import './style.css';
+
+const authorOrnaments = [authorRing, authorBow, authorPendant, authorGem];
 
 const sectionSequence: Variants = {
   visible: { transition: { staggerChildren: 0.11 } },
@@ -266,26 +272,25 @@ function LessonList({ light }: { light: boolean | null }) {
   );
 }
 
-function CaseSteps({ light }: { light: boolean | null }) {
-  const timeline = useRef<HTMLOListElement>(null);
-  const { scrollYProgress } = useScroll({ target: timeline, offset: ['start 0.88', 'end 0.56'] });
+function CaseStep({ title, description, index }: { title: string; description: string; index: number }) {
+  const marker = useRef<HTMLSpanElement>(null);
+  const arrived = useInView(marker, { once: true, margin: '0px 0px -12% 0px' });
 
   return (
-    <div className="practice-timeline">
-      <div className="practice-path" aria-hidden="true">
-        <motion.span className="practice-path-wide" style={{ scaleX: light ? 1 : scrollYProgress }} />
-        <motion.span className="practice-path-narrow" style={{ scaleY: light ? 1 : scrollYProgress }} />
-      </div>
-      <motion.ol ref={timeline} className="practice-steps" variants={sectionSequence} initial={light ? false : 'hidden'}
-        whileInView="visible" viewport={{ once: true, amount: 0.18 }}>
-        {copy.practice.steps.map(({ title, description }, index) => (
-          <motion.li key={title} variants={sectionItem}>
-            <span className="practice-step-number" aria-hidden="true">0{index + 1}</span>
-            <div><h3>{title}</h3><p>{description}</p></div>
-          </motion.li>
-        ))}
-      </motion.ol>
-    </div>
+    <li data-arrived={arrived}>
+      <span ref={marker} className="practice-step-marker" aria-hidden="true">
+        <span className="practice-step-number">0{index + 1}</span>
+      </span>
+      <div className="practice-step-card"><h3>{title}</h3><p>{description}</p></div>
+    </li>
+  );
+}
+
+function CaseSteps() {
+  return (
+    <ol className="practice-steps">
+      {copy.practice.steps.map((step, index) => <CaseStep key={step.title} {...step} index={index} />)}
+    </ol>
   );
 }
 
@@ -315,7 +320,7 @@ function PracticeSection({ light, standalone = false }: { light: boolean | null;
         <BlockHeading id="practice-title">{standalone ? 'Как собрать кейс' : 'Кейс без данных о выручке'}</BlockHeading>
         <p className="block-intro">{copy.practice.intro}</p>
         {config.media.casePage && <Illustration media={config.media.casePage} className="media" />}
-        <CaseSteps light={light} />
+        <CaseSteps />
         <motion.div className="practice-deliverable"
           initial={light ? false : { opacity: 0.64, scale: 0.96 }}
           whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true, amount: 0.4 }}
@@ -563,7 +568,15 @@ function App() {
         <section id="about" tabIndex={-1} className="section about" aria-labelledby="about-title">
           <Reveal className="shell about-panel">
             {config.media.author ? <Illustration media={config.media.author} className="author-portrait" /> :
-              <div className="about-ornaments" aria-hidden="true"><i /><i /><i /><i /></div>}
+              <div className="about-ornaments" aria-hidden="true">
+                {authorOrnaments.map((source, index) => (
+                  <motion.img key={source} src={source} alt="" loading="lazy" decoding="async"
+                    initial={light ? false : { opacity: 0, y: 18, scale: 0.9 }}
+                    whileInView={{ opacity: 1, y: 0, scale: 1 }}
+                    viewport={{ once: true, amount: 0.2 }}
+                    transition={{ duration: light ? 0 : 0.65, delay: light ? 0 : index * 0.12, ease: 'easeOut' }} />
+                ))}
+              </div>}
             <p className="kicker">Вика Тоцкая</p>
             <h2 className="display-heading" id="about-title">{copy.author.title}</h2>
             <div className="author-bio">{copy.author.bio.map((line) => <ScrollLine key={line} text={line} light={light} />)}</div>
