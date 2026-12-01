@@ -4,7 +4,6 @@ import { Check, ChevronDown, CircleHelp, ClipboardList, FileText, Layers3, Messa
 import { useRef, useState, type ReactNode } from 'react';
 import { config, copy } from './content';
 import '@fontsource-variable/manrope';
-import '@fontsource-variable/inter-tight';
 import heroSculpture from './assets/hero-sculpture.webp';
 import './style.css';
 
