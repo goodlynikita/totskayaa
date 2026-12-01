@@ -88,9 +88,9 @@ section[id] { scroll-margin-top: 12px; }
 .split { display: grid; grid-template-columns: minmax(0, .87fr) minmax(0, 1.13fr); gap: clamp(25px, 7vw, 105px); align-items: start; }
 h2 { margin: 0; font: 850 clamp(2.2rem, 5.55vw, 5.7rem) / .97 var(--display); letter-spacing: -.058em; text-wrap: balance; overflow-wrap: break-word; }
 h3 { margin: 0; font: 780 clamp(1.05rem, 2.1vw, 1.55rem) / 1.18 var(--display); letter-spacing: -.022em; }
-.display-heading { max-width: 14ch; margin-inline: auto; padding: .09em 0 .12em; font-size: clamp(2.6rem, 8vw, 8.4rem); text-align: center; overflow-wrap: normal; }
+.display-heading { width: min(100%, 20ch); margin-inline: auto; padding: .09em 0 .12em; font-size: clamp(2.3rem, 6.55vw, 7rem); font-weight: 820; line-height: .98; letter-spacing: -.045em; word-spacing: .085em; text-align: center; overflow-wrap: anywhere; }
 .kicker { margin: 0; color: var(--muted); font-size: .875rem; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
-.about-panel { position: relative; isolation: isolate; min-height: min(64vh, 650px); display: grid; place-content: center; justify-items: center; gap: clamp(12px, 2.5vw, 30px); text-align: center; }
+.about-panel { position: relative; isolation: isolate; min-height: min(64vh, 650px); display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; justify-items: center; gap: clamp(12px, 2.5vw, 30px); text-align: center; }
 .about-ornaments { position: absolute; z-index: -1; inset: 0; pointer-events: none; }
 .about-ornaments i { position: absolute; width: clamp(32px, 8.5vw, 150px); aspect-ratio: 1; transform: rotate(-30deg) scaleY(.67); border-radius: 50%; background: radial-gradient(circle at 38% 29%, #ecd0b8, #805943 33%, #34211a 69%); box-shadow: inset 0 0 1px #eac9b1; }
 .about-ornaments i:nth-child(1) { top: 2%; left: 2%; }
@@ -103,7 +103,7 @@ h3 { margin: 0; font: 780 clamp(1.05rem, 2.1vw, 1.55rem) / 1.18 var(--display); 
 .author-bio p, .author-transition { margin: 0; }
 .scroll-word { display: inline-block; }
 .author-transition { max-width: 58ch; color: var(--muted); }
-.program { background: var(--cream); color: var(--ink); border-radius: clamp(30px, 6vw, 70px) clamp(30px, 6vw, 70px) 0 0; padding-bottom: calc(clamp(55px, 9vw, 132px) + clamp(24px, 4vw, 58px)); }
+.program { background: var(--cream); color: var(--ink); border-radius: clamp(30px, 6vw, 70px) clamp(30px, 6vw, 70px) 0 0; }
 .program .display-heading { color: var(--ink); }
 .lessons { width: min(100%, 1030px); margin: clamp(33px, 5vw, 70px) auto 0; }
 .lessons details { border-bottom: 1px solid #d4c0b3; }
@@ -118,7 +118,7 @@ h3 { margin: 0; font: 780 clamp(1.05rem, 2.1vw, 1.55rem) / 1.18 var(--display); 
 details[open] .chevron { transform: rotate(180deg); }
 .lesson-content { padding: 0 0 26px clamp(65px, 16vw, 205px); max-width: 85ch; }
 .lesson-result { display: grid; gap: 3px; margin: 20px 0 0; border-left: 2px solid var(--caramel); padding: 11px 15px; background: var(--sand); color: var(--chocolate); }
-.results { position: relative; margin-top: calc(-1 * clamp(24px, 4vw, 58px)); border-radius: clamp(30px, 6vw, 70px) clamp(30px, 6vw, 70px) 0 0; background: var(--ink); }
+.results { position: relative; border-radius: clamp(30px, 6vw, 70px) clamp(30px, 6vw, 70px) 0 0; background: var(--ink); }
 .result-list { display: grid; gap: clamp(24px, 10vh, 95px); list-style: none; width: min(100%, 1160px); margin: 34px auto 0; padding: 0 0 clamp(20px, 8vh, 90px); }
 .result-card { position: sticky; padding: clamp(15px, 3vw, 38px); border: 1px solid #a98571; border-radius: clamp(19px, 4.3vw, 56px); background: var(--dark-panel); transform-origin: top center; }
 .result-card-title { display: flex; align-items: center; gap: clamp(13px, 3vw, 40px); margin-bottom: clamp(13px, 3vw, 30px); }
@@ -207,7 +207,7 @@ details[open] .chevron { transform: rotate(180deg); }
 }
 
 @media (max-width: 480px) {
-  .display-heading { font-size: clamp(2.3rem, 10vw, 3rem); }
+  .display-heading { font-size: clamp(2.05rem, 9vw, 2.7rem); }
   .reason-grid, .format-grid { grid-template-columns: 1fr; }
   .reason-grid > div { padding: 16px 0; }
   .reason-grid > div + div { border-left: 0; border-top: 1px solid var(--rule); }

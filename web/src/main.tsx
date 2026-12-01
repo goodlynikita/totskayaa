@@ -203,8 +203,8 @@ function App() {
         <motion.nav className="shell header-inner" aria-label="Навигация по сайту"
           initial={light ? false : { opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }}
           transition={{ duration: light ? 0 : 0.55 }}>
-          <a href="#about">Об авторе</a>
           <a href="#program">Программа</a>
+          <a href="#about">Об авторе</a>
           <a href="#results">Результаты</a>
           <a href="#tariffs">Тарифы</a>
         </motion.nav>
@@ -212,35 +212,6 @@ function App() {
 
       <main id="main" tabIndex={-1}>
         <HeroScene title={copy.hero.title} offer={copy.hero.offer} light={light} />
-
-        <section id="about" tabIndex={-1} className="section about" aria-labelledby="about-title">
-          <Reveal className="shell about-panel">
-            {config.media.author ? <Illustration media={config.media.author} className="author-portrait" /> :
-              <div className="about-ornaments" aria-hidden="true"><i /><i /><i /><i /></div>}
-            <p className="kicker">Вика Тоцкая</p>
-            <h2 className="display-heading" id="about-title">{copy.author.title}</h2>
-            <div className="author-bio">{copy.author.bio.map((line) => <ScrollLine key={line} text={line} light={light} />)}</div>
-            <p className="author-transition">{copy.author.transition}</p>
-          </Reveal>
-        </section>
-
-        <section id="program" tabIndex={-1} className="section program" aria-labelledby="program-title">
-          <Reveal className="shell">
-            <h2 className="display-heading" id="program-title">Как мы это сделаем по шагам</h2>
-            <div className="lessons">
-              {copy.lessons.map((lesson, index) => (
-                <motion.details key={lesson.label} initial={light ? false : { opacity: 0.72, y: 15 }}
-                  whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.15 }}
-                  transition={{ duration: light ? 0 : 0.45, delay: light ? 0 : index * 0.05 }}>
-                  <summary><span className="lesson-number" aria-hidden="true">{index === copy.lessons.length - 1 ? '+' : String(index + 1).padStart(2, '0')}</span><span><span className="lesson-label">{lesson.label}</span><span className="lesson-title">{lesson.title}</span></span><ChevronDown className="chevron" size={24} aria-hidden="true" /></summary>
-                  <div className="lesson-content"><Checklist items={lesson.points} /><p className="lesson-result"><strong>Результат</strong>{lesson.result}</p></div>
-                </motion.details>
-              ))}
-            </div>
-          </Reveal>
-        </section>
-
-        <CourseResults light={light} />
 
         <section className="section audience" aria-labelledby="audience-title">
           <Reveal className="shell split">
@@ -266,6 +237,22 @@ function App() {
           </Reveal>
         </section>
 
+        <section id="program" tabIndex={-1} className="section program" aria-labelledby="program-title">
+          <Reveal className="shell">
+            <h2 className="display-heading" id="program-title">Как мы это сделаем по шагам</h2>
+            <div className="lessons">
+              {copy.lessons.map((lesson, index) => (
+                <motion.details key={lesson.label} initial={light ? false : { opacity: 0.72, y: 15 }}
+                  whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.15 }}
+                  transition={{ duration: light ? 0 : 0.45, delay: light ? 0 : index * 0.05 }}>
+                  <summary><span className="lesson-number" aria-hidden="true">{index === copy.lessons.length - 1 ? '+' : String(index + 1).padStart(2, '0')}</span><span><span className="lesson-label">{lesson.label}</span><span className="lesson-title">{lesson.title}</span></span><ChevronDown className="chevron" size={24} aria-hidden="true" /></summary>
+                  <div className="lesson-content"><Checklist items={lesson.points} /><p className="lesson-result"><strong>Результат</strong>{lesson.result}</p></div>
+                </motion.details>
+              ))}
+            </div>
+          </Reveal>
+        </section>
+
         <section className="section practice" aria-labelledby="practice-title">
           <Reveal className="shell split practice-grid">
             <div><h2 id="practice-title">{copy.practice.title}</h2><p className="section-intro">{copy.practice.intro}</p></div>
@@ -274,6 +261,17 @@ function App() {
               <Checklist items={copy.practice.points} />
               <p className="lesson-result"><strong>Практика</strong>{copy.practice.result}</p>
             </div>
+          </Reveal>
+        </section>
+
+        <section id="about" tabIndex={-1} className="section about" aria-labelledby="about-title">
+          <Reveal className="shell about-panel">
+            {config.media.author ? <Illustration media={config.media.author} className="author-portrait" /> :
+              <div className="about-ornaments" aria-hidden="true"><i /><i /><i /><i /></div>}
+            <p className="kicker">Вика Тоцкая</p>
+            <h2 className="display-heading" id="about-title">{copy.author.title}</h2>
+            <div className="author-bio">{copy.author.bio.map((line) => <ScrollLine key={line} text={line} light={light} />)}</div>
+            <p className="author-transition">{copy.author.transition}</p>
           </Reveal>
         </section>
 
@@ -289,6 +287,8 @@ function App() {
             <p className="section-intro">{copy.bonuses.note}</p>
           </Reveal>
         </section>
+
+        <CourseResults light={light} />
 
         <section className="section formats" aria-labelledby="format-title">
           <Reveal className="shell">
