@@ -85,8 +85,8 @@ function HeroScene({ title, offer, light }: { title: string; offer: string; ligh
   const frame = useRef<HTMLDivElement>(null);
   const magnet = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({ target: frame, offset: ['start start', 'end start'] });
-  const drift = useTransform(scrollYProgress, [0, 1], [0, portrait ? 22 : 62]);
-  const tilt = useTransform(scrollYProgress, [0, 1], [0, portrait ? -2 : -8]);
+  const drift = useTransform(scrollYProgress, [0, 1], [0, portrait ? 12 : 62]);
+  const tilt = useTransform(scrollYProgress, [0, 1], [0, portrait ? -1.2 : -8]);
   return (
     <section className="hero" aria-labelledby="hero-title">
       <div ref={frame} className={portrait ? 'hero-frame hero-with-portrait shell' : 'hero-frame shell'}
@@ -112,8 +112,9 @@ function HeroScene({ title, offer, light }: { title: string; offer: string; ligh
             </span>
           ))}
         </h1>
-        <motion.div className="hero-art" initial={light ? false : { opacity: 0, y: 24 }}
-          animate={{ opacity: 1, y: 0 }} transition={{ delay: light ? 0 : 0.24, duration: light ? 0 : 0.72 }}>
+        <motion.div className="hero-art" initial={light ? false : { opacity: 0, y: 16, scale: 0.975 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ delay: light ? 0 : 0.16, duration: light ? 0 : 0.72, ease: [0.2, 0.7, 0.25, 1] }}>
           <motion.div className="hero-drift" style={{ y: light ? 0 : drift, rotate: light ? 0 : tilt }}>
             <motion.div ref={magnet} className="hero-magnet" style={{ x, y }}>
               {portrait ? <Illustration media={portrait} className="hero-portrait" priority /> :
