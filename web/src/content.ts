@@ -236,7 +236,7 @@ export const config: {
   cases: [],
   media: {
     portrait: { src: heroPortrait, alt: 'Вика Тоцкая в очках в золотом солнечном свете' },
-    author: { src: authorPortrait, alt: 'Вика Тоцкая на студийной съёмке' },
+    author: { src: authorPortrait, alt: 'Вика Тоцкая у деревянной стены в солнечном свете' },
     casePage: null,
     priceList: null,
     proposal: null,
