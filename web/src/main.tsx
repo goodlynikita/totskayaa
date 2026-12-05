@@ -88,49 +88,51 @@ function HeroScene({ title, offer, light }: { title: string; offer: string; ligh
   const drift = useTransform(scrollYProgress, [0, 1], [0, portrait ? 22 : 62]);
   const tilt = useTransform(scrollYProgress, [0, 1], [0, portrait ? -2 : -8]);
   return (
-    <section className="hero" aria-labelledby="hero-title">
-      <div ref={frame} className={portrait ? 'hero-frame hero-with-portrait shell' : 'hero-frame shell'}
-        onPointerMove={(event) => {
-          if (light || event.pointerType !== 'mouse') return;
-          const bounds = magnet.current?.getBoundingClientRect();
-          if (!bounds) return;
-          const dx = event.clientX - (bounds.left - x.get() + bounds.width / 2);
-          const dy = event.clientY - (bounds.top - y.get() + bounds.height / 2);
-          const near = Math.abs(dx) < bounds.width / 2 + 90 && Math.abs(dy) < bounds.height / 2 + 90;
-          x.set(near ? dx * (portrait ? 0.04 : 0.15) : 0);
-          y.set(near ? dy * (portrait ? 0.035 : 0.12) : 0);
-        }}
-        onPointerLeave={() => { x.set(0); y.set(0); }}>
-        <h1 id="hero-title" className="hero-title" aria-label={title + '. ' + offer}>
-          {[title, offer].map((line, index) => (
-            <span className="hero-reveal" key={line} aria-hidden="true">
-              <motion.span className={index === 0 ? 'hero-line' : 'hero-offer'}
-                initial={light ? false : { opacity: 0, y: '92%' }} animate={{ opacity: 1, y: '0%' }}
-                transition={{ delay: light ? 0 : 0.1 + index * 0.14, duration: light ? 0 : 0.78, ease: [0.2, 0.75, 0.24, 1] }}>
-                {line}
-              </motion.span>
-            </span>
-          ))}
-        </h1>
-        <motion.div className="hero-art" initial={light ? false : { opacity: 0, y: 24 }}
-          animate={{ opacity: 1, y: 0 }} transition={{ delay: light ? 0 : 0.38, duration: light ? 0 : 0.85 }}>
-          <motion.div className="hero-drift" style={{ y: light ? 0 : drift, rotate: light ? 0 : tilt }}>
-            <motion.div ref={magnet} className="hero-magnet" style={{ x, y }}>
-              {portrait ? <Illustration media={portrait} className="hero-portrait" priority /> :
-                <img className="hero-sculpture" src={heroSculpture} alt="" fetchPriority="high" />}
+    <section className={portrait ? 'hero hero-portrait-section' : 'hero'} aria-labelledby="hero-title">
+      <div className="hero-cover">
+        <div ref={frame} className={portrait ? 'hero-frame hero-with-portrait shell' : 'hero-frame shell'}
+          onPointerMove={(event) => {
+            if (light || event.pointerType !== 'mouse') return;
+            const bounds = magnet.current?.getBoundingClientRect();
+            if (!bounds) return;
+            const dx = event.clientX - (bounds.left - x.get() + bounds.width / 2);
+            const dy = event.clientY - (bounds.top - y.get() + bounds.height / 2);
+            const near = Math.abs(dx) < bounds.width / 2 + 90 && Math.abs(dy) < bounds.height / 2 + 90;
+            x.set(near ? dx * (portrait ? 0.04 : 0.15) : 0);
+            y.set(near ? dy * (portrait ? 0.035 : 0.12) : 0);
+          }}
+          onPointerLeave={() => { x.set(0); y.set(0); }}>
+          <h1 id="hero-title" className="hero-title" aria-label={title + '. ' + offer}>
+            {[title, offer].map((line, index) => (
+              <span className="hero-reveal" key={line} aria-hidden="true">
+                <motion.span className={index === 0 ? 'hero-line' : 'hero-offer'}
+                  initial={light ? false : { opacity: 0, y: '92%' }} animate={{ opacity: 1, y: '0%' }}
+                  transition={{ delay: light ? 0 : 0.1 + index * 0.14, duration: light ? 0 : 0.78, ease: [0.2, 0.75, 0.24, 1] }}>
+                  {line}
+                </motion.span>
+              </span>
+            ))}
+          </h1>
+          <motion.div className="hero-art" initial={light ? false : { opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }} transition={{ delay: light ? 0 : 0.24, duration: light ? 0 : 0.72 }}>
+            <motion.div className="hero-drift" style={{ y: light ? 0 : drift, rotate: light ? 0 : tilt }}>
+              <motion.div ref={magnet} className="hero-magnet" style={{ x, y }}>
+                {portrait ? <Illustration media={portrait} className="hero-portrait" priority /> :
+                  <img className="hero-sculpture" src={heroSculpture} alt="" fetchPriority="high" />}
+              </motion.div>
             </motion.div>
           </motion.div>
-        </motion.div>
-        <div className="hero-copy">
-          <motion.div className="hero-context" initial={light ? false : { opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: light ? 0 : 0.28 }}>
-            <p className="hero-intro">{copy.hero.subtitle}</p>
-            <p className="hero-author">{copy.hero.author}</p>
-          </motion.div>
-          <motion.div className="hero-actions" initial={light ? false : { opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: light ? 0 : 0.45 }}>
-            <p className="hero-facts"><span>{copy.hero.duration}</span><span>{copy.hero.format}</span></p>
-            <a className="button button-cream" href="#tariffs">Выбрать формат</a>
-            <a className="text-link" href="#program">Посмотреть программу</a>
-          </motion.div>
+          <div className="hero-copy">
+            <motion.div className="hero-context" initial={light ? false : { opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: light ? 0 : 0.28 }}>
+              <p className="hero-intro">{copy.hero.subtitle}</p>
+              <p className="hero-author">{copy.hero.author}</p>
+            </motion.div>
+            <motion.div className="hero-actions" initial={light ? false : { opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: light ? 0 : 0.45 }}>
+              <p className="hero-facts"><span>{copy.hero.duration}</span><span>{copy.hero.format}</span></p>
+              <a className="button button-cream" href="#tariffs">Выбрать формат</a>
+              <a className="text-link" href="#program">Посмотреть программу</a>
+            </motion.div>
+          </div>
         </div>
       </div>
       <CourseMarquee light={light} />
@@ -472,14 +474,14 @@ function App() {
 
         <section id="about" tabIndex={-1} className="section about" aria-labelledby="about-title">
           <Reveal className="shell about-panel">
-            <p className="kicker">Вика Тоцкая</p>
-            <h2 className="display-heading" id="about-title">{copy.author.title}</h2>
-            <div className="about-story">
-              {config.media.author && <Illustration media={config.media.author} className="author-portrait" />}
-              <div className="about-story-copy">
-                <div className="author-bio">{copy.author.bio.map((line) => <p key={line}>{line}</p>)}</div>
-                <p className="author-transition">{copy.author.transition}</p>
-              </div>
+            <div className="about-heading">
+              <p className="kicker">Вика Тоцкая</p>
+              <h2 className="display-heading" id="about-title">{copy.author.title}</h2>
+            </div>
+            {config.media.author && <Illustration media={config.media.author} className="author-portrait" />}
+            <div className="about-story-copy">
+              <div className="author-bio">{copy.author.bio.map((line) => <p key={line}>{line}</p>)}</div>
+              <p className="author-transition">{copy.author.transition}</p>
             </div>
           </Reveal>
         </section>
