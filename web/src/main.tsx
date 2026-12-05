@@ -587,6 +587,7 @@ function App() {
           <div>
             <a className="brand" href={page ? home : '#main'}>Дорогой СММ</a>
             <p>Мини-курс Вики Тоцкой</p>
+            <a className="text-link" href={home + 'calculator/'}>Калькулятор стоимости СММ</a>
           </div>
           <div className="footer-legal">
             <h2 id="footer-title">Контакты и реквизиты</h2>
