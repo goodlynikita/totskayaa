@@ -235,7 +235,7 @@ export const config: {
   payment: { self: null, review: null },
   cases: [],
   media: {
-    portrait: { src: heroPortrait, alt: 'Портрет Вики Тоцкой' },
+    portrait: { src: heroPortrait, alt: 'Вика Тоцкая в очках в золотом солнечном свете' },
     author: { src: authorPortrait, alt: 'Вика Тоцкая на студийной съёмке' },
     casePage: null,
     priceList: null,
