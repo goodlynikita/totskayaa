@@ -5,13 +5,7 @@ import { useRef, useState, type ReactNode } from 'react';
 import { config, copy } from './content';
 import '@fontsource-variable/manrope';
 import heroSculpture from './assets/hero-sculpture.webp';
-import authorRibbon from './assets/author-ribbon.webp';
-import authorBow from './assets/author-bow.webp';
-import authorRose from './assets/author-rose.webp';
-import authorStar from './assets/author-star.webp';
 import './style.css';
-
-const authorOrnaments = [authorRibbon, authorBow, authorRose, authorStar];
 
 const sectionSequence: Variants = {
   visible: { transition: { staggerChildren: 0.11 } },
@@ -168,35 +162,6 @@ function CourseMarquee({ light }: { light: boolean | null }) {
   );
 }
 
-function ScrollLetter({ letter, position, progress }: { letter: string; position: number; progress: MotionValue<number> }) {
-  const opacity = useTransform(progress, [Math.max(0, position - 0.15), Math.min(1, position + 0.05)], [0.42, 1]);
-  return <motion.span style={{ opacity }}>{letter}</motion.span>;
-}
-
-function ScrollLine({ text, light }: { text: string; light: boolean | null }) {
-  const ref = useRef<HTMLParagraphElement>(null);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ['start 0.95', 'end 0.35'] });
-  if (light) return <p ref={ref}>{text}</p>;
-
-  const words = text.split(' ');
-  let offset = 0;
-  return (
-    <p ref={ref}>
-      <span className="sr-only">{text}</span>
-      {words.map((word, wordIndex) => {
-        const start = offset;
-        offset += word.length + 1;
-        return (
-          <span key={wordIndex} aria-hidden="true">
-            <span className="scroll-word">{Array.from(word, (letter, letterIndex) => <ScrollLetter key={letterIndex} letter={letter} position={(start + letterIndex) / text.length} progress={scrollYProgress} />)}</span>
-            {wordIndex < words.length - 1 ? ' ' : ''}
-          </span>
-        );
-      })}
-    </p>
-  );
-}
-
 function ResultCard({ title, points, result, media, index, progress, light }: {
   title: string;
   points: string[];
@@ -343,7 +308,7 @@ function CourseComparison({ light }: { light: boolean | null }) {
     <section className="section reasons" aria-labelledby="reason-title" id="comparison">
       <div className="shell">
         <BlockHeading id="reason-title">Почему у Маши чек <span>30 тысяч?</span></BlockHeading>
-        <p className="block-intro">Сравни, как Маша и Вика объясняют клиенту, за что он платит.</p>
+        <p className="block-intro">Посмотри, как Маша объясняет цену клиенту и как это делаю я.</p>
         <div className="comparison-stage">
           <div className="comparison-profiles">
             {[masha, vika].map((person, index) => (
@@ -353,7 +318,7 @@ function CourseComparison({ light }: { light: boolean | null }) {
                 transition={{ duration: light ? 0 : 0.68, delay: light ? 0 : index * 0.14, ease: [0.22, 1, 0.36, 1] }}>
                 <h3>{person.name}</h3>
                 <p className="comparison-price">{person.price}<span>₽</span></p>
-                <p className="comparison-caption">{person.note} · за проект</p>
+                <p className="comparison-caption">{person.note ? person.note + ' · за проект' : 'За проект'}</p>
               </motion.div>
             ))}
           </div>
@@ -380,7 +345,7 @@ function CourseComparison({ light }: { light: boolean | null }) {
                   <motion.article key={title} className={column ? 'comparison-answer answer-vika' : 'comparison-answer'}
                     initial={light ? false : { opacity: 0.42, y: 9 }} animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: light ? 0 : 0.38, delay: light ? 0 : column * 0.08, ease: 'easeOut' }}>
-                    <p className="comparison-owner">{column ? 'Вика' : 'Маша'}</p>
+                    <p className="comparison-owner">{column ? 'Как объясняю я' : 'Как объясняет Маша'}</p>
                     <h3>{title}</h3><p>{description}</p>
                   </motion.article>
                 ))}
@@ -505,6 +470,20 @@ function App() {
           </div>
         </section>
 
+        <section id="about" tabIndex={-1} className="section about" aria-labelledby="about-title">
+          <Reveal className="shell about-panel">
+            <p className="kicker">Вика Тоцкая</p>
+            <h2 className="display-heading" id="about-title">{copy.author.title}</h2>
+            <div className="about-story">
+              {config.media.author && <Illustration media={config.media.author} className="author-portrait" />}
+              <div className="about-story-copy">
+                <div className="author-bio">{copy.author.bio.map((line) => <p key={line}>{line}</p>)}</div>
+                <p className="author-transition">{copy.author.transition}</p>
+              </div>
+            </div>
+          </Reveal>
+        </section>
+
         <CourseComparison light={light} />
 
         <section id="program" tabIndex={-1} className="section program" aria-labelledby="program-title">
@@ -564,29 +543,6 @@ function App() {
               })}
             </motion.div>
           </div>
-        </section>
-
-        <section id="about" tabIndex={-1} className="section about" aria-labelledby="about-title">
-          <Reveal className="shell about-panel">
-            <div className="about-ornaments" aria-hidden="true">
-              {authorOrnaments.map((source, index) => (
-                <motion.img key={source} src={source} alt="" loading="lazy" decoding="async"
-                  initial={light ? false : { opacity: 0, y: 18, scale: 0.9 }}
-                  whileInView={{ opacity: 1, y: 0, scale: 1 }}
-                  viewport={{ once: true, amount: 0.2 }}
-                  transition={{ duration: light ? 0 : 0.65, delay: light ? 0 : index * 0.12, ease: 'easeOut' }} />
-              ))}
-            </div>
-            <p className="kicker">Вика Тоцкая</p>
-            <h2 className="display-heading" id="about-title">{copy.author.title}</h2>
-            <div className="about-story">
-              {config.media.author && <Illustration media={config.media.author} className="author-portrait" />}
-              <div className="about-story-copy">
-                <div className="author-bio">{copy.author.bio.map((line) => <ScrollLine key={line} text={line} light={light} />)}</div>
-                <p className="author-transition">{copy.author.transition}</p>
-              </div>
-            </div>
-          </Reveal>
         </section>
 
         <CourseResults light={light} />
