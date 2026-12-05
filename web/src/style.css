@@ -56,31 +56,42 @@ section[id] { scroll-margin-top: 12px; }
 .hero-sculpture, .hero-portrait img { width: 100%; height: 100%; object-fit: contain; object-position: center; }
 .hero-sculpture { filter: grayscale(.8) sepia(.48); }
 .hero-with-portrait { gap: clamp(15px, 2vw, 30px); }
+.hero-with-portrait::before {
+  inset: 24% 10% 0;
+  background: radial-gradient(ellipse at 54% 51%, #4b3325 0%, #2b1c17 34%, transparent 69%);
+}
 .hero-with-portrait .hero-art {
-  --portrait-height: clamp(270px, 84vw, 375px);
+  --portrait-height: clamp(335px, min(119vw, 61svh), 515px);
   position: relative;
   inset: auto;
   width: 100%;
-  height: var(--portrait-height);
+  height: auto;
   margin: 0;
 }
+.hero-with-portrait .hero-drift, .hero-with-portrait .hero-magnet { height: auto; }
 .hero-with-portrait .hero-magnet { display: grid; place-items: center; }
 .hero-portrait {
   width: min(100%, calc(var(--portrait-height) * .75));
-  margin: 0;
-  overflow: hidden;
-  border-radius: clamp(9px, 1.2vw, 16px);
-  box-shadow: 0 18px 42px #0b070550;
+  height: auto;
+  aspect-ratio: 3 / 4;
+  margin: -17% 0 0;
 }
-.hero-portrait img { display: block; object-fit: cover; object-position: center; }
+.hero-portrait img {
+  display: block;
+  mask-image: url('./assets/vika-hero-mask.webp'), linear-gradient(#000 82%, transparent 99%);
+  mask-size: 100% 100%;
+  mask-repeat: no-repeat;
+  mask-mode: alpha;
+  mask-composite: intersect;
+}
 @media (min-width: 768px) {
   .hero-with-portrait {
     display: grid;
-    grid-template: auto auto / minmax(0, 1fr) clamp(228px, 31vw, 440px) minmax(0, 1fr);
+    grid-template: auto auto / minmax(0, 1fr) clamp(250px, 37vw, 540px) minmax(0, 1fr);
     align-content: center;
   }
   .hero-with-portrait .hero-title { grid-area: 1 / 1 / 2 / -1; }
-  .hero-with-portrait .hero-art { --portrait-height: clamp(318px, 52svh, 525px); grid-area: 2 / 2; }
+  .hero-with-portrait .hero-art { --portrait-height: clamp(415px, 74svh, 690px); grid-area: 2 / 2; }
   .hero-with-portrait .hero-copy { display: contents; }
   .hero-with-portrait .hero-context, .hero-with-portrait .hero-actions { position: relative; z-index: 1; align-self: end; padding-bottom: 12px; }
   .hero-with-portrait .hero-context { grid-area: 2 / 1; }
