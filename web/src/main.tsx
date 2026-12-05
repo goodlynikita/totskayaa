@@ -71,10 +71,10 @@ function Checklist({ items }: { items: string[] }) {
 
 type Media = NonNullable<typeof config.media.priceList>;
 
-function Illustration({ media, className }: { media: Media; className: string }) {
+function Illustration({ media, className, priority = false }: { media: Media; className: string; priority?: boolean }) {
   return (
     <figure className={className}>
-      <img src={media.src} alt={media.alt} loading="lazy" />
+      <img src={media.src} alt={media.alt} loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : undefined} />
       {media.transcript && <figcaption>{media.transcript}</figcaption>}
     </figure>
   );
@@ -85,16 +85,17 @@ const page = root.dataset.page;
 const home = page ? '../' : './';
 
 function HeroScene({ title, offer, light }: { title: string; offer: string; light: boolean | null }) {
+  const portrait = config.media.portrait;
   const x = useSpring(0, { stiffness: 85, damping: 20 });
   const y = useSpring(0, { stiffness: 85, damping: 20 });
   const frame = useRef<HTMLDivElement>(null);
   const magnet = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({ target: frame, offset: ['start start', 'end start'] });
-  const drift = useTransform(scrollYProgress, [0, 1], [0, 62]);
-  const tilt = useTransform(scrollYProgress, [0, 1], [0, -8]);
+  const drift = useTransform(scrollYProgress, [0, 1], [0, portrait ? 22 : 62]);
+  const tilt = useTransform(scrollYProgress, [0, 1], [0, portrait ? -2 : -8]);
   return (
     <section className="hero" aria-labelledby="hero-title">
-      <div ref={frame} className="hero-frame shell"
+      <div ref={frame} className={portrait ? 'hero-frame hero-with-portrait shell' : 'hero-frame shell'}
         onPointerMove={(event) => {
           if (light || event.pointerType !== 'mouse') return;
           const bounds = magnet.current?.getBoundingClientRect();
@@ -102,8 +103,8 @@ function HeroScene({ title, offer, light }: { title: string; offer: string; ligh
           const dx = event.clientX - (bounds.left - x.get() + bounds.width / 2);
           const dy = event.clientY - (bounds.top - y.get() + bounds.height / 2);
           const near = Math.abs(dx) < bounds.width / 2 + 90 && Math.abs(dy) < bounds.height / 2 + 90;
-          x.set(near ? dx * 0.15 : 0);
-          y.set(near ? dy * 0.12 : 0);
+          x.set(near ? dx * (portrait ? 0.04 : 0.15) : 0);
+          y.set(near ? dy * (portrait ? 0.035 : 0.12) : 0);
         }}
         onPointerLeave={() => { x.set(0); y.set(0); }}>
         <h1 id="hero-title" className="hero-title" aria-label={title + '. ' + offer}>
@@ -121,7 +122,7 @@ function HeroScene({ title, offer, light }: { title: string; offer: string; ligh
           animate={{ opacity: 1, y: 0 }} transition={{ delay: light ? 0 : 0.38, duration: light ? 0 : 0.85 }}>
           <motion.div className="hero-drift" style={{ y: light ? 0 : drift, rotate: light ? 0 : tilt }}>
             <motion.div ref={magnet} className="hero-magnet" style={{ x, y }}>
-              {config.media.portrait ? <Illustration media={config.media.portrait} className="hero-portrait" /> :
+              {portrait ? <Illustration media={portrait} className="hero-portrait" priority /> :
                 <img className="hero-sculpture" src={heroSculpture} alt="" fetchPriority="high" />}
             </motion.div>
           </motion.div>
@@ -567,20 +568,24 @@ function App() {
 
         <section id="about" tabIndex={-1} className="section about" aria-labelledby="about-title">
           <Reveal className="shell about-panel">
-            {config.media.author ? <Illustration media={config.media.author} className="author-portrait" /> :
-              <div className="about-ornaments" aria-hidden="true">
-                {authorOrnaments.map((source, index) => (
-                  <motion.img key={source} src={source} alt="" loading="lazy" decoding="async"
-                    initial={light ? false : { opacity: 0, y: 18, scale: 0.9 }}
-                    whileInView={{ opacity: 1, y: 0, scale: 1 }}
-                    viewport={{ once: true, amount: 0.2 }}
-                    transition={{ duration: light ? 0 : 0.65, delay: light ? 0 : index * 0.12, ease: 'easeOut' }} />
-                ))}
-              </div>}
+            <div className="about-ornaments" aria-hidden="true">
+              {authorOrnaments.map((source, index) => (
+                <motion.img key={source} src={source} alt="" loading="lazy" decoding="async"
+                  initial={light ? false : { opacity: 0, y: 18, scale: 0.9 }}
+                  whileInView={{ opacity: 1, y: 0, scale: 1 }}
+                  viewport={{ once: true, amount: 0.2 }}
+                  transition={{ duration: light ? 0 : 0.65, delay: light ? 0 : index * 0.12, ease: 'easeOut' }} />
+              ))}
+            </div>
             <p className="kicker">Вика Тоцкая</p>
             <h2 className="display-heading" id="about-title">{copy.author.title}</h2>
-            <div className="author-bio">{copy.author.bio.map((line) => <ScrollLine key={line} text={line} light={light} />)}</div>
-            <p className="author-transition">{copy.author.transition}</p>
+            <div className="about-story">
+              {config.media.author && <Illustration media={config.media.author} className="author-portrait" />}
+              <div className="about-story-copy">
+                <div className="author-bio">{copy.author.bio.map((line) => <ScrollLine key={line} text={line} light={light} />)}</div>
+                <p className="author-transition">{copy.author.transition}</p>
+              </div>
+            </div>
           </Reveal>
         </section>
 

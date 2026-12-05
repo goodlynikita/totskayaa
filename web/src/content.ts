@@ -1,3 +1,6 @@
+import heroPortrait from './assets/vika-hero.webp';
+import authorPortrait from './assets/vika-author.webp';
+
 type Media = { src: string; alt: string; transcript?: string };
 
 export const copy = {
@@ -231,6 +234,13 @@ export const config: {
 } = {
   payment: { self: null, review: null },
   cases: [],
-  media: { portrait: null, author: null, casePage: null, priceList: null, proposal: null, report: null },
+  media: {
+    portrait: { src: heroPortrait, alt: 'Портрет Вики Тоцкой' },
+    author: { src: authorPortrait, alt: 'Вика Тоцкая улыбается на съёмке' },
+    casePage: null,
+    priceList: null,
+    proposal: null,
+    report: null,
+  },
   footer: { contacts: [], legalDetails: null, documents: [] },
 };
