@@ -91,6 +91,8 @@ function CalculatorPage() {
     target: labor + expenses + contingency,
   } : null;
   const suggestion = painPoints.find(point => point.id === pain);
+  const proposedPrice = estimate === null ? '[стоимость]' : formatMoney(estimate.target);
+  const clientMessage = `Стоимость ведения — ${proposedPrice} в месяц. В эту сумму входят [задачи и объём]. По итогам месяца пришлю отчёт по [показателям] и план на следующий месяц. Дополнительные задачи сначала согласуем и оценим отдельно.`;
 
   function changeInput(key: keyof typeof mainFields, value: string) {
     setInputs(previous => ({ ...previous, [key]: value }));
@@ -207,13 +209,21 @@ function CalculatorPage() {
               {copyState === 'copied' ? 'Смета скопирована' : 'Копировать смету'}
             </button>
             {copyState === 'error' && <p role="status" className="calc-copy-error">Буфер обмена недоступен. Можно выделить и скопировать цифры из расчёта.</p>}
-            <a className="calc-result-next" href="#market">Сравнить с открытыми прайсами</a>
+            <div className="calc-result-links">
+              <a href="#client-message">Как назвать цену клиенту</a>
+              <a href="#market">Сравнить с открытыми прайсами</a>
+            </div>
           </aside>
         </section>
 
         <section id="cheatsheet" className="calc-cheatsheet" aria-labelledby="cheatsheet-title">
           <h2 id="cheatsheet-title">Шпаргалка к смете</h2>
           <ul>{scopeNotes.map(note => <li key={note}><Check size={20} aria-hidden="true" />{note}</li>)}</ul>
+          <div className="calc-client-message" id="client-message">
+            <h3>Что написать клиенту</h3>
+            <blockquote>{clientMessage}</blockquote>
+            <p>Подставь согласованный объём и показатели. Например, восемь постов, четыре коротких ролика, охваты и обращения.</p>
+          </div>
         </section>
 
         <section id="market" className="calc-market" aria-labelledby="market-title">
@@ -242,7 +252,7 @@ function CalculatorPage() {
           </ol>
           <p>Плюс практикум по упаковке кейса и рабочие шаблоны КП, отчёта и брифа.</p>
           <div className="calc-course-actions">
-            <a className="button button-cream" href="#lesson">Начать с бесплатного урока</a>
+            <a className="button button-cream" href="../#tariffs">Выбрать формат обучения</a>
             <a className="text-link" href="../#program">Посмотреть программу курса</a>
           </div>
         </section>
@@ -268,7 +278,7 @@ function CalculatorPage() {
             </fieldset>
             {suggestion && <p className="calc-suggestion" role="status">{suggestion.hint}</p>}
             {lesson.botUrl ? <a className="button button-cream" href={lesson.botUrl}>Получить урок в Telegram</a>
-              : <p className="calc-lesson-status">Ссылка на бесплатный урок в Telegram появится здесь. <a href="../#program">Посмотреть программу курса</a></p>}
+              : <p className="calc-lesson-status">Ссылка на видео в Telegram появится здесь. <a href="#client-message">Открыть бесплатный шаблон сообщения клиенту</a></p>}
           </div>
         </section>
       </main>
