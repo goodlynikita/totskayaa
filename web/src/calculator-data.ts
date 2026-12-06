@@ -1,12 +1,29 @@
-export const services = [
-  { id: 'strategy', title: 'Стратегия и аудит', hours: 8, defaultSelected: false, scope: 'Площадки, аудит, цели, показатели и объём исследования.' },
-  { id: 'plan', title: 'Контент-план', hours: 6, defaultSelected: true, scope: 'Количество рубрик и тем, календарь выходов и согласование.' },
-  { id: 'content', title: 'Тексты и дизайн', hours: 12, defaultSelected: true, scope: 'Отдельно зафиксируй количество постов, сторис и раундов правок.' },
-  { id: 'video', title: 'Съёмка и монтаж видео', hours: 10, defaultSelected: false, scope: 'Раздели сценарии, съёмочные часы, выезды, монтаж и версии роликов.' },
-  { id: 'publishing', title: 'Публикации и ведение площадок', hours: 5, defaultSelected: true, scope: 'Уточни число площадок, адаптацию форматов и расписание.' },
-  { id: 'community', title: 'Ответы и модерация', hours: 8, defaultSelected: false, scope: 'Укажи каналы, рабочие часы и время ответа.' },
-  { id: 'analytics', title: 'Аналитика и отчёт', hours: 4, defaultSelected: true, scope: 'Согласуй показатели, периодичность отчёта и формат рекомендаций.' },
-  { id: 'management', title: 'Созвоны и управление проектом', hours: 3, defaultSelected: true, scope: 'Заложи время на сообщения, встречи и согласование с командой.' },
+export const experienceLevels = [
+  { id: 'start', title: 'Начинаю', description: 'Первые проекты, пока без кейсов.' },
+  { id: 'practice', title: 'Уже веду клиентов', description: 'Работаю самостоятельно, могу показать примеры.' },
+  { id: 'cases', title: 'Есть кейсы с цифрами', description: 'Могу показать, что изменилось благодаря моей работе.' },
+] as const;
+
+export const packages = [
+  {
+    id: 'content', title: 'Только контент', description: 'План, тексты, дизайн и публикации на одной площадке.',
+    ranges: { start: [15_000, 25_000], practice: [20_000, 35_000], cases: [30_000, 45_000] },
+  },
+  {
+    id: 'management', title: 'Ведение соцсети', description: 'Контент, общение с аудиторией и отчёт по одной площадке.',
+    ranges: { start: [20_000, 30_000], practice: [30_000, 50_000], cases: [45_000, 70_000] },
+  },
+  {
+    id: 'full', title: 'Расширенное ведение', description: 'Стратегия и ведение плюс ролики или вторая площадка.',
+    ranges: { start: [30_000, 45_000], practice: [45_000, 65_000], cases: [60_000, 85_000] },
+  },
+] as const;
+
+export const benchmarkSources = [
+  { title: 'YuSMP Group', summary: 'За одну площадку в месяц у начинающего специалиста 15–30 тыс. ₽, у опытного с кейсами 40–80 тыс. ₽.', url: 'https://yusmpgroup.ru/blog/skolko-stoit-vedenie-socsetey' },
+  { title: 'DS495', summary: 'За месяц ведения у фрилансера 25–45 тыс. ₽, у опытного специалиста 45–80 тыс. ₽.', url: 'https://ds495.ru/blog/vedenie-socialnyh-setey-2026' },
+  { title: 'Freelancium', summary: 'За ведение одной соцсети у фрилансера 10–60 тыс. ₽ в месяц.', url: 'https://freelancium.ru/blog/skolko-stoit-smm' },
+  { title: 'NE Digital', summary: 'Ориентир за ведение одной площадки частным специалистом 20–60 тыс. ₽ в месяц.', url: 'https://nedigital.ru/blog/2026/11/25/skolko-stoit-vedenie-soczialnyh-setej-v-2026-godu-czeny-na-smm-u-frilanserov-i-agentstv-tarify-i-chto-vhodit-v-stoimost/' },
 ] as const;
 
 export const painPoints = [
@@ -15,12 +32,6 @@ export const painPoints = [
   { id: 'value', label: 'Трудно показать результат', hint: 'Выбери показатели, которые можешь подтвердить. В уроке разбираем, как связать свою работу с задачей клиента.' },
   { id: 'raise', label: 'Страшно поднять чек', hint: 'Сравни действующий чек с твоим минимумом. В уроке разбираем, как объяснить клиенту стоимость своей работы.' },
 ] as const;
-
-export const scopeNotes = [
-  'Зафиксируй количество материалов, площадок и кругов правок. Дополнительный объём оценивай отдельно.',
-  'Рекламный бюджет, платные съёмки и подрядчиков вынеси отдельной строкой. Включай их в расходы, только если оплачиваешь сама.',
-  'Пересчитай смету после первого месяца по фактически затраченному времени.',
-];
 
 export const courseLessons = [
   { title: 'Уровень и минимальный чек', outcome: 'Посчитаешь нижнюю границу цены и поймёшь, какие проекты подходят по загрузке.' },
