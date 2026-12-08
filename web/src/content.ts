@@ -232,7 +232,10 @@ export const config: {
   };
   footer: { contacts: { label: string; href: string }[]; legalDetails: string | null; documents: { label: string; href: string }[] };
 } = {
-  payment: { self: null, review: null },
+  payment: {
+    self: 'https://payform.ru/n3dcSKu/',
+    review: 'https://payform.ru/rkdcSMT/',
+  },
   cases: [],
   media: {
     portrait: { src: heroPortrait, alt: 'Вика Тоцкая в очках в золотом солнечном свете' },
