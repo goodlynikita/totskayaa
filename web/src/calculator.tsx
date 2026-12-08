@@ -5,7 +5,7 @@ import { ArrowDown, ArrowRight, Check, ChevronDown, ClipboardCopy, Plus } from '
 import '@fontsource-variable/manrope';
 import './style.css';
 import './calculator.css';
-import { courseLessons, hourlyBenchmark, lesson, painPoints, tasks } from './calculator-data';
+import { hourlyBenchmark, lesson, tasks } from './calculator-data';
 
 const format = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 });
 const rubles = (value: number) => format.format(Math.round(value)) + ' ₽';
@@ -13,7 +13,7 @@ const rateLabel = (value: number) => rubles(value) + '/ч';
 
 type Project = { id: number; price: string; hours: string };
 type Task = (typeof tasks)[number];
-type PainId = (typeof painPoints)[number]['id'];
+type Client = 'new' | 'existing';
 
 function readAmount(value: string, decimals = 0) {
   const normalized = value.trim().replace(/[\u00a0\u202f ]/g, '').replace(',', '.');
@@ -39,30 +39,39 @@ function PriceTarget({ averageHours, currentRate, updateTarget }: {
 }) {
   const [income, setIncome] = useState('');
   const [available, setAvailable] = useState('');
+  const [nonClientHours, setNonClientHours] = useState('');
   const [projectHours, setProjectHours] = useState('');
   const [plannedProjects, setPlannedProjects] = useState('');
   const [expenses, setExpenses] = useState('');
   const [projectCost, setProjectCost] = useState('');
   const [tax, setTax] = useState('');
-  const [calculation, setCalculation] = useState<{ minimum: number; price: number; count: number; typical: number } | null>(null);
+  const [calculation, setCalculation] = useState<{
+    minimum: number; price: number; count: number; typical: number; capacity: number; net: number; freeHours: number;
+  } | null>(null);
   const [error, setError] = useState('');
 
   function calculate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const targetIncome = readAmount(income);
-    const hours = readAmount(available, 2);
+    const workHours = readAmount(available, 2);
+    const reservedHours = readAmount(nonClientHours || '0', 2);
     const typical = projectHours.trim() ? readAmount(projectHours, 2) : averageHours;
     const fixed = readAmount(expenses || '0');
     const variable = readAmount(projectCost || '0');
     const percent = readAmount(tax || '0', 2);
     const planned = readAmount(plannedProjects || '0');
 
-    if (targetIncome === null || targetIncome <= 0 || hours === null || hours <= 0 || hours > 744 ||
+    if (targetIncome === null || targetIncome <= 0 || workHours === null || workHours <= 0 || workHours > 744 || reservedHours === null ||
         typical === null || typical <= 0 || fixed === null || variable === null || percent === null || percent >= 100 || planned === null) {
       setError('Проверь цифры. Укажи положительный доход и часы, а налог — от 0 до 99,99%.');
       return;
     }
 
+    const hours = workHours - reservedHours;
+    if (hours <= 0) {
+      setError('Часы без клиентов должны быть меньше рабочего времени за месяц.');
+      return;
+    }
     const capacity = Math.floor((hours + 1e-9) / typical);
     if (capacity < 1) {
       setError('При таком бюджете времени один проект не помещается. Поправь доступные часы или объём работ.');
@@ -75,42 +84,53 @@ function PriceTarget({ averageHours, currentRate, updateTarget }: {
     const count = planned || capacity;
     const exact = ((targetIncome + fixed) / count + variable) / (1 - percent / 100);
     const price = Math.ceil(exact / 1000) * 1000;
-    setCalculation({ minimum: Math.ceil(exact), price, count, typical });
+    setCalculation({
+      minimum: Math.ceil(exact), price, count, typical, capacity,
+      net: price * count * (1 - percent / 100) - fixed - variable * count,
+      freeHours: Math.max(0, hours - typical * count),
+    });
     updateTarget(price);
   }
 
-  return <details className="calc-disclosure calc-target" open>
-    <summary>Какой чек поставить за новый проект? <ChevronDown size={18} aria-hidden="true" /></summary>
+  return <div className="calc-target">
     <form onSubmit={calculate} noValidate onChange={() => {
       setCalculation(null);
       setError('');
       updateTarget(null);
     }}>
-      <p>Посчитай нижнюю границу цены по методу Вики. Из доступных часов вычти время на поиск клиентов и админку.</p>
+      <p>За объём нового проекта беру среднее по твоим проектам. Его можно уточнить вместе с расходами и временем на поиск клиентов.</p>
       <div className="calc-facts">
-        <AmountField id="target-income" label="Хочу получать в месяц, ₽" value={income} update={setIncome} placeholder="100 000" />
-        <AmountField id="target-hours" label="Часов в месяц на проекты" value={available} update={setAvailable} placeholder="120" decimal />
+        <AmountField id="target-income" label="Желаемый чистый доход в месяц, ₽" value={income} update={setIncome} placeholder="100 000" />
+        <AmountField id="target-hours" label="Рабочих часов в месяц" value={available} update={setAvailable} placeholder="120" decimal />
       </div>
-      <details className="calc-target-extras">
-        <summary>Уточнить объём, расходы и налог</summary>
+      <details className="calc-target-extras calc-disclosure">
+        <summary>Часы без клиентов, расходы и налог <ChevronDown size={18} aria-hidden="true" /></summary>
         <div className="calc-facts">
+          <AmountField id="target-nonclient" label="Часов без клиентов" value={nonClientHours} update={setNonClientHours} placeholder="0" decimal optional />
           <AmountField id="target-project-hours" label="Часов на новый проект" value={projectHours} update={setProjectHours} placeholder={format.format(averageHours)} decimal optional />
           <AmountField id="target-planned" label="Сколько проектов планируешь" value={plannedProjects} update={setPlannedProjects} placeholder="По доступным часам" optional />
           <AmountField id="target-expenses" label="Общие расходы в месяц, ₽" value={expenses} update={setExpenses} placeholder="0" optional />
           <AmountField id="target-project-cost" label="Расходы на один проект, ₽" value={projectCost} update={setProjectCost} placeholder="0" optional />
-          <AmountField id="target-tax" label="Налог, %" value={tax} update={setTax} placeholder="0" decimal optional />
+          <AmountField id="target-tax" label="Налог и комиссии, %" value={tax} update={setTax} placeholder="0" decimal optional />
         </div>
+        <p className="calc-target-formula">По формуле из пособия сначала делим желаемый доход и общие расходы на число проектов. Затем добавляем расходы на один проект и учитываем налог и комиссии.</p>
       </details>
       <button className="button button-cream" type="submit">Рассчитать минимальный чек</button>
       {error && <p className="calc-target-note" role="alert">{error}</p>}
       {calculation && <div className="calc-target-note" role="status">
         <strong>От {rubles(calculation.price)} за проект</strong>
-        <p>Минимум {rubles(calculation.minimum)}. В расчёте проектов — {calculation.count}, часов на проект — {format.format(calculation.typical)}.</p>
+        <p>Точная нижняя граница — {rubles(calculation.minimum)}. Чек для предложения округлён вверх до тысячи.</p>
+        <dl className="calc-target-metrics">
+          <div><dt>Чистыми за месяц</dt><dd>{rubles(calculation.net)}</dd></div>
+          <div><dt>Проектов в плане</dt><dd>{calculation.count} из {calculation.capacity}</dd></div>
+          <div><dt>Свободных часов на клиентов</dt><dd>{format.format(calculation.freeHours)} ч</dd></div>
+        </dl>
+        <p>Расчёт для проектов одинакового объёма, по {format.format(calculation.typical)} ч каждый.</p>
         {calculation.minimum / calculation.typical > currentRate &&
           <p>Твоя текущая средняя ставка ниже той, которая нужна для этой цели.</p>}
       </div>}
     </form>
-  </details>;
+  </div>;
 }
 
 function CalculatorPage() {
@@ -120,10 +140,8 @@ function CalculatorPage() {
   const [submitted, setSubmitted] = useState(false);
   const [showErrors, setShowErrors] = useState(false);
   const [targetPrice, setTargetPrice] = useState<number | null>(null);
-  const [pain, setPain] = useState<PainId | null>(null);
-  const [copyState, setCopyState] = useState<'idle' | 'copied' | 'error'>('idle');
+  const [copyState, setCopyState] = useState<{ client: Client; success: boolean } | null>(null);
   const result = useRef<HTMLElement>(null);
-  const method = useRef<HTMLDetailsElement>(null);
 
   const values = projects.map(project => ({
     id: project.id, price: readAmount(project.price), hours: readAmount(project.hours, 2),
@@ -135,12 +153,11 @@ function CalculatorPage() {
   const estimate = submitted && ready;
   const benchmarkText = rate < hourlyBenchmark.low ? 'Ниже типичного диапазона в выборке'
     : rate > hourlyBenchmark.high ? 'Выше типичного диапазона в выборке' : 'В типичном диапазоне выборки';
-  const suggestion = painPoints.find(point => point.id === pain);
 
   function resetResult() {
     setSubmitted(false);
     setTargetPrice(null);
-    setCopyState('idle');
+    setCopyState(null);
   }
 
   function updateProject(id: number, field: 'price' | 'hours', value: string) {
@@ -175,14 +192,18 @@ function CalculatorPage() {
   }
 
   const scope = selectedTasks.length ? selectedTasks.map(task => task.toLowerCase()).join(', ') : '[задачи]';
-  const clientMessage = `Ведение стоит ${targetPrice !== null ? rubles(targetPrice) : '[новый чек]'} в месяц. В пакет входят ${scope}. Объём работ — [количество материалов и кругов правок]. Дополнительные задачи согласуем отдельно.`;
+  const quote = targetPrice !== null ? rubles(targetPrice) : '[новый чек]';
+  const messages = {
+    new: `Для задачи [цель клиента] предлагаю ведение за ${quote} в месяц. В пакет входят ${scope}. Объём — [материалы, площадки и круги правок]. Дополнительные работы согласуем отдельно.`,
+    existing: `За [период] мы сделали [работы] и получили [подтверждённый результат]. С [дата] ведение в согласованном объёме будет стоить ${quote} в месяц. Если важно сохранить текущий бюджет, могу предложить пакет с меньшим объёмом.`,
+  };
 
-  async function copyMessage() {
+  async function copyMessage(client: Client) {
     try {
-      await navigator.clipboard.writeText(clientMessage);
-      setCopyState('copied');
+      await navigator.clipboard.writeText(messages[client]);
+      setCopyState({ client, success: true });
     } catch {
-      setCopyState('error');
+      setCopyState({ client, success: false });
     }
   }
 
@@ -192,7 +213,7 @@ function CalculatorPage() {
       <header className="calc-header">
         <nav className="shell calc-nav" aria-label="Навигация">
           <a className="brand" href="../">Дорогой СММ</a>
-          <a href="#lesson">Бесплатный материал</a>
+          {estimate && <a href="#cheatsheet">Шпаргалка к расчёту</a>}
         </nav>
       </header>
       <main className="shell calc-main">
@@ -223,18 +244,7 @@ function CalculatorPage() {
             })}
           </div>
           <button type="button" className="calc-add" onClick={addProject}><Plus size={18} aria-hidden="true" /> Добавить проект</button>
-          <details className="calc-tasks">
-            <summary>Какие задачи учесть в часах? <ChevronDown size={18} aria-hidden="true" /></summary>
-            <p>Отметь задачи для шаблона предложения. Прибавь к часам проекта время на переписку и согласования.</p>
-            <div className="calc-task-options">
-              {tasks.map(task => <label key={task}>
-                <input type="checkbox" checked={selectedTasks.includes(task)} onChange={event => {
-                  setSelectedTasks(previous => event.target.checked ? [...previous, task] : previous.filter(item => item !== task));
-                  setCopyState('idle');
-                }} />{task}
-              </label>)}
-            </div>
-          </details>
+          <p className="calc-hours-tip">Включи в часы переписку, созвоны и правки.</p>
           <button type="submit" className="button calc-submit">Посчитать мой час <ArrowDown size={18} aria-hidden="true" /></button>
         </form>
 
@@ -251,70 +261,61 @@ function CalculatorPage() {
               {values.map((project, index) => <li key={project.id}><span>Проект {index + 1}</span><strong>{rateLabel((project.price ?? 0) / (project.hours ?? 1))}</strong></li>)}
             </ul>}
             <a className="button button-cream calc-result-action" href="#cheatsheet">Рассчитать новый чек <ArrowRight size={18} aria-hidden="true" /></a>
-            <a className="calc-source-link" href="#method" onClick={() => { if (method.current) method.current.open = true; }}>Как получилась ставка и откуда данные</a>
+            <details id="method" className="calc-disclosure calc-method">
+              <summary>Формула и источник для сравнения <ChevronDown size={18} aria-hidden="true" /></summary>
+              <p>Фактическая ставка — сумма оплат, делённая на сумму часов. Ставка отдельного проекта считается по его оплате и часам.</p>
+              <p>На 9 декабря 2026 года в выборке {hourlyBenchmark.count} опубликованных ставок SMM-подрядчиков, включая агентства. Диапазон выборки — от {rateLabel(hourlyBenchmark.fullLow)} до {rateLabel(hourlyBenchmark.fullHigh)}, медиана — {rateLabel(hourlyBenchmark.median)}. Для сравнения взята центральная половина выборки с округлением.</p>
+              <p><a href={hourlyBenchmark.url} target="_blank" rel="noreferrer">Каталог SMM-подрядчиков Workspace</a></p>
+            </details>
           </section>
 
           <section id="cheatsheet" className="calc-guide" aria-labelledby="guide-title">
-            <h2 id="guide-title">Как пересмотреть чек</h2>
-            <p>{values.length > 1 ? 'Начни с проекта, где ставка ниже остальных. Проверь, сколько времени съедают правки и задачи сверх договора.' : 'Сверь фактические часы с тем, о чём договорилась. Повторяющиеся допработы вынеси в отдельную строку прайса.'}</p>
-            <p>Действующему клиенту покажи, как изменился объём, и согласуй дату перехода на новую цену.</p>
-            <PriceTarget averageHours={totalHours / projects.length} currentRate={rate}
-              updateTarget={target => { setTargetPrice(target); setCopyState('idle'); }} />
-            <h3>Что написать новому клиенту</h3>
-            <blockquote>{clientMessage}</blockquote>
-            <button type="button" className="button button-cream" onClick={copyMessage}>
-              {copyState === 'copied' ? <Check size={17} aria-hidden="true" /> : <ClipboardCopy size={17} aria-hidden="true" />}
-              {copyState === 'copied' ? 'Сообщение скопировано' : 'Скопировать шаблон'}
-            </button>
-            {copyState === 'error' && <p role="status">Выдели и скопируй текст сообщения вручную.</p>}
-            <a className="text-link calc-guide-next" href="#lesson">Как обосновать цену клиенту <ArrowDown size={16} aria-hidden="true" /></a>
+            <h2 id="guide-title">От часовой ставки к новому чеку</h2>
+            <p>{values.length > 1 ? 'Начни с проекта с самой низкой ставкой. Сверь фактические часы и задачи с договорённостями.' : 'Сверь фактические часы и задачи с договорённостями по проекту.'}</p>
+            <ol className="calc-steps">
+              <li>
+                <h3>Посчитай свой минимум</h3>
+                <PriceTarget averageHours={totalHours / projects.length} currentRate={rate}
+                  updateTarget={target => { setTargetPrice(target); setCopyState(null); }} />
+              </li>
+              <li>
+                <h3>Зафиксируй состав пакета</h3>
+                <p>Укажи площадки, количество материалов и кругов правок. То, что выходит за этот объём, вынеси в допработы. Если у клиента меньше бюджет, предложи пакет с меньшим объёмом.</p>
+                <fieldset className="calc-package">
+                  <legend>Задачи для шаблона предложения</legend>
+                  <div className="calc-task-options">
+                    {tasks.map(task => <label key={task}>
+                      <input type="checkbox" checked={selectedTasks.includes(task)} onChange={event => {
+                        setSelectedTasks(previous => event.target.checked ? [...previous, task] : previous.filter(item => item !== task));
+                        setCopyState(null);
+                      }} />{task}
+                    </label>)}
+                  </div>
+                </fieldset>
+              </li>
+              <li>
+                <h3>Обсуди цену с клиентом</h3>
+                <p>Для нового клиента привяжи пакет к его задаче. Для действующего возьми из отчёта подтверждённый результат, покажи, что изменилось за сопоставимый период, и предложи дату перехода.</p>
+                <div className="calc-message-options">
+                  {(['new', 'existing'] as const).map(client => (
+                    <details key={client} className="calc-disclosure calc-message" open={client === 'new'}>
+                      <summary>{client === 'new' ? 'Новому клиенту' : 'Действующему клиенту'} <ChevronDown size={18} aria-hidden="true" /></summary>
+                      <blockquote>{messages[client]}</blockquote>
+                      <button type="button" className="button button-cream" onClick={() => copyMessage(client)}>
+                        {copyState?.client === client && copyState.success ? <Check size={17} aria-hidden="true" /> : <ClipboardCopy size={17} aria-hidden="true" />}
+                        {copyState?.client === client && copyState.success ? 'Сообщение скопировано' : 'Скопировать шаблон'}
+                      </button>
+                      {copyState?.client === client && !copyState.success && <p role="status">Выдели и скопируй текст сообщения вручную.</p>}
+                    </details>
+                  ))}
+                </div>
+              </li>
+            </ol>
+            {lesson.botUrl && <a className="text-link calc-lesson-link" href={lesson.botUrl}>{lesson.title} · бесплатный урок в Telegram <ArrowRight size={18} aria-hidden="true" /></a>}
           </section>
         </>}
-        <section id="lesson" className="calc-lesson" aria-labelledby="lesson-title">
-          <p className="kicker">Бесплатный урок</p>
-          <h2 id="lesson-title">{lesson.title}</h2>
-          <p>Как объяснить клиенту, за что он платит и почему цена может быть выше.</p>
-          {lesson.botUrl
-            ? <a className="button button-cream" href={lesson.botUrl}>Получить урок в Telegram <ArrowRight size={18} aria-hidden="true" /></a>
-            : <p className="calc-lesson-status">Ссылка на видео в Telegram появится здесь. <a href={estimate ? '#cheatsheet' : '#calculator'}>{estimate ? 'Открыть бесплатный шаблон' : 'Рассчитать цену и получить бесплатный шаблон'}</a></p>}
-          <details className="calc-disclosure calc-pain">
-            <summary>Что мешает поднять чек? <ChevronDown size={18} aria-hidden="true" /></summary>
-            <fieldset>
-              <legend className="sr-only">Выбери, что сложнее всего</legend>
-              {painPoints.map(point => (
-                <label key={point.id}>
-                  <input type="radio" name="pain" value={point.id} checked={pain === point.id} onChange={() => setPain(point.id)} />
-                  {point.label}
-                </label>
-              ))}
-            </fieldset>
-            {suggestion && <p role="status">{suggestion.hint}</p>}
-          </details>
-        </section>
-
-        <section id="course" className="calc-course" aria-labelledby="course-title">
-          <p className="kicker">Мини-курс «Дорогой СММ»</p>
-          <h2 id="course-title">От новой цены к новому клиенту</h2>
-          <p>За 7 дней соберёшь прайс, КП и отчёт для своего проекта.</p>
-          <details className="calc-disclosure">
-            <summary>Что будет на четырёх уроках <ChevronDown size={18} aria-hidden="true" /></summary>
-            <ol>
-              {courseLessons.map(({ title, outcome }) => <li key={title}><strong>{title}</strong><p>{outcome}</p></li>)}
-            </ol>
-            <p>Плюс практикум по кейсу и шаблоны КП, отчёта и брифа.</p>
-          </details>
-          <a className="button button-cream" href="../#tariffs">Выбрать формат обучения <ArrowRight size={18} aria-hidden="true" /></a>
-        </section>
-
-        <details id="method" className="calc-disclosure calc-method" ref={method}>
-          <summary>Как считается час и чек <ChevronDown size={18} aria-hidden="true" /></summary>
-          <p>Фактическая ставка — сумма полученных оплат, делённая на сумму часов. Час проекта считается по его оплате и часам.</p>
-          <p>Сверка на 9 декабря 2026 года охватывает {hourlyBenchmark.count} опубликованных часовых ставок в каталоге SMM-подрядчиков Workspace. В выборке от {rateLabel(hourlyBenchmark.fullLow)} до {rateLabel(hourlyBenchmark.fullHigh)}, медиана — {rateLabel(hourlyBenchmark.median)}. В сравнении используется округлённый интервал для центральной половины выборки. Ставки каталога отражают предложения подрядчиков, включая агентства.</p>
-          <p>Минимальный чек учитывает желаемый чистый доход, число проектов, общие расходы, затраты на проект и налог. Число проектов определяется доступными часами и объёмом нового проекта. Для предложения клиенту сумма округляется вверх до тысячи.</p>
-          <p><a href={hourlyBenchmark.url} target="_blank" rel="noreferrer">Каталог SMM-подрядчиков Workspace</a></p>
-        </details>
       </main>
-      <footer className="shell calc-footer"><a href="../">Дорогой СММ</a><a href="../#program">Программа мини-курса</a></footer>
+      <footer className="shell calc-footer"><a href="../">Дорогой СММ</a><a href="#calculator">К расчёту</a></footer>
     </>
   );
 }
