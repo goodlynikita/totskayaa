@@ -1,13 +1,13 @@
-import { useEffect, useRef, useState, type FormEvent, type RefObject } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode, type RefObject } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
-import { ArrowDown, ArrowRight, Check, ClipboardCopy, Phone, Plus, Printer } from 'lucide-react';
+import { ArrowDown, ArrowRight, Check, ClipboardCopy, Pencil, Plus, Printer, X } from 'lucide-react';
 import '@fontsource-variable/manrope';
 import '@fontsource/prata/latin-400.css';
 import '@fontsource/prata/cyrillic-400.css';
 import './style.css';
 import './calculator.css';
-import { hourlyBenchmark, lesson, tasks } from './calculator-data';
+import { hourlyBenchmark, lesson, taskGroups, tasks } from './calculator-data';
 import {
   calculatePackage, emptyProject, estimateNet, exampleDraft, loadDraft, readAmount, readTarget, saveDraft,
   type CalculatorDraft, type Client, type Project, type QuoteDraft, type TargetInputs, type Task,
@@ -37,6 +37,48 @@ function AmountField({ id, label, value, update, placeholder, decimal = false, e
   </div>;
 }
 
+function SettingsDialog({ dialog, id, title, children }: {
+  dialog: RefObject<HTMLDialogElement | null>; id: string; title: string; children: ReactNode;
+}) {
+  return <dialog id={id} className="calc-dialog" ref={dialog} aria-labelledby={id + '-title'}>
+    <form method="dialog" noValidate>
+      <header>
+        <h2 id={id + '-title'}>{title}</h2>
+        <button type="submit" className="calc-icon-button" aria-label="Закрыть"><X size={22} aria-hidden="true" /></button>
+      </header>
+      <div className="calc-dialog-body">{children}</div>
+      <button type="submit" className="button calc-accent-button calc-dialog-done">Готово</button>
+    </form>
+  </dialog>;
+}
+
+function TaskChips({ choices, selected, update }: {
+  choices: Task[]; selected: Task[]; update: (next: Task[]) => void;
+}) {
+  return <div className="calc-chips">
+    {choices.map(task => <label key={task}>
+      <input type="checkbox" checked={selected.includes(task)} onChange={event =>
+        update(event.target.checked ? [...selected, task] : selected.filter(item => item !== task))
+      } />
+      <span>{task}</span>
+    </label>)}
+  </div>;
+}
+
+const monthlyPrice = /(?:^Ведение (?:стоит |в таком объёме будет стоить )|\n\nСтоимость |\n\nЗа этот объём предлагаю )([\d ]+ ₽) в месяц/;
+const rubleAmounts = /(\d+(?:[ \u00a0\u202f]\d{3})*(?:[.,]\d{1,2})?)[ \u00a0\u202f]*(?:₽|руб(?:\.|лей|ля|ль))/gi;
+
+function refreshPriceInMessage(text: string, previous: string, next: string) {
+  if (previous === next) return text;
+  const oldPrice = previous.match(monthlyPrice);
+  const newPrice = next.match(monthlyPrice);
+  if (!oldPrice || !newPrice || previous.replace(monthlyPrice, '') !== next.replace(monthlyPrice, '')) return null;
+  const oldAmount = readAmount(oldPrice[1].replace('₽', ''), 0, 13);
+  const mentions = [...text.matchAll(rubleAmounts)].filter(match => readAmount(match[1], 2, 13) === oldAmount);
+  if (!text.includes(oldPrice[0]) || mentions.length !== 1) return null;
+  return text.replace(oldPrice[0], oldPrice[0].replace(oldPrice[1], newPrice[1]));
+}
+
 function ClientOffer({ price, selected, volume, goal, draft, update, isExample }: {
   price: number | null; selected: Task[]; volume: string; goal: string;
   draft: QuoteDraft; update: (patch: Partial<QuoteDraft>) => void; isExample: boolean;
@@ -47,25 +89,30 @@ function ClientOffer({ price, selected, volume, goal, draft, update, isExample }
   const amount = price === null ? '' : rubles(price).replace(/\s+/g, ' ');
   const goalLine = goal ? 'Цель на месяц\n' + goal + '\n\n' : '';
   const volumeLine = volume ? '\n\nОбъём работ\n' + volume : '';
-  const callScope = selected.length <= 3 ? 'В пакете ' + scope : 'Я пришлю список задач после звонка';
+  const callScope = volume ? 'В пакете ' + volume.replace(/[.!?]+$/, '')
+    : selected.length <= 3 && scope ? 'В пакете ' + scope
+    : scope ? 'В пакете ' + list.format(selected.slice(0, 2).map(task => task.toLowerCase())) + ', детали пришлю после звонка' : '';
+  const packageLine = scope ? 'В пакете ' + scope : '';
+  const description = [goalLine.trim(), packageLine, volumeLine.trim()].filter(Boolean).join('\n\n');
   const messages = {
-    call: 'Ведение в таком объёме будет стоить ' + amount + ' в месяц. ' + callScope + '. Как вам такой формат?',
-    new: 'Здравствуйте! Собрала предложение по ведению соцсетей\n\n' + goalLine +
-      'В пакете ' + scope + volumeLine + '\n\nСтоимость ' + amount + ' в месяц\n\nПодходит такой формат? Тогда давайте согласуем дату старта',
-    existing: 'Привет! Хочу согласовать условия на следующий месяц\n\n' + goalLine +
-      'В пакете ' + scope + volumeLine + '\n\nЗа этот объём предлагаю ' + amount +
+    call: 'Ведение стоит ' + amount + ' в месяц. ' + (callScope ? callScope + '. ' : '') + 'Подходит такой формат?',
+    new: 'Здравствуйте! Собрала предложение по ведению соцсетей' + (description ? '\n\n' + description : '') +
+      '\n\nСтоимость ' + amount + ' в месяц\n\nПодходит такой формат? Тогда давайте согласуем дату старта',
+    existing: 'Привет! Хочу согласовать условия на следующий месяц' + (description ? '\n\n' + description : '') +
+      '\n\nЗа этот объём предлагаю ' + amount +
       ' в месяц. Если удобнее сохранить текущий бюджет, давай выберем задачи, которые важнее всего сейчас',
   };
   const template = messages[client];
   const edited = draft.messages[client];
   const customized = edited && edited.text !== edited.template;
-  const message = price === null ? '' : customized ? edited.text : template;
-  const stale = Boolean(customized && edited.template !== template);
-  const status = copy?.client === client && copy.message === message ? copy : null;
+  const refreshed = customized ? refreshPriceInMessage(edited.text, edited.template, template) : template;
+  const message = price === null ? '' : refreshed ?? edited?.text ?? template;
+  const stale = refreshed === null;
+  const status = !stale && copy?.client === client && copy.message === message ? copy : null;
 
   function changeMessage(value: string) {
     setCopy(null);
-    update({ messages: { ...draft.messages, [client]: { text: value, template } } });
+    update({ messages: { ...draft.messages, [client]: { text: value, template: stale ? edited?.template ?? template : template } } });
   }
 
   function useTemplate() {
@@ -96,7 +143,7 @@ function ClientOffer({ price, selected, volume, goal, draft, update, isExample }
         <fieldset className="calc-client-switch">
           <legend className="sr-only">Как вы общаетесь</legend>
           {([
-            ['call', 'На созвоне', 'На созвоне'], ['new', 'Новому', 'Новому клиенту'], ['existing', 'Текущему', 'Текущему клиенту'],
+            ['call', 'Созвон', 'На созвоне'], ['new', 'Новому', 'Новому клиенту'], ['existing', 'Текущему', 'Текущему клиенту'],
           ] as const).map(([option, label, accessibleLabel]) => <label key={option}>
             <input type="radio" name="client" aria-label={accessibleLabel} checked={client === option} onChange={() => update({ client: option })} />
             <span>{label}</span>
@@ -105,16 +152,15 @@ function ClientOffer({ price, selected, volume, goal, draft, update, isExample }
       </header>
       {price === null ? <p className="calc-field-hint">Введи цену, чтобы получить текст</p> : <>
         {stale && <div className="calc-stale" role="status">
-          <p>Цена или пакет изменились. Проверь свой текст или вставь свежий шаблон</p>
-          <button className="calc-text-button" type="button" onClick={useTemplate}>Вставить актуальный текст</button>
+          <p>Проверь цену и состав в своём тексте</p>
+          <button className="calc-text-button" type="button" onClick={() =>
+            update({ messages: { ...draft.messages, [client]: { text: message, template } } })
+          }>Текст проверен</button>
+          <button className="calc-text-button" type="button" onClick={useTemplate}>Заменить шаблоном</button>
         </div>}
         <label className="sr-only" htmlFor="offer-message">{client === 'call' ? 'Фраза для созвона' : 'Текст сообщения'}</label>
         <textarea id="offer-message" className="calc-offer-text" rows={client === 'call' ? 3 : 7} maxLength={2400}
           value={message} onChange={event => changeMessage(event.target.value)} />
-        {client === 'call' && <aside className="calc-objection">
-          <p>Если говорят «Дорого»</p>
-          <blockquote>Подскажите, в какой бюджет хотите уложиться? Посмотрим, какие задачи важнее всего оставить</blockquote>
-        </aside>}
         <div className="calc-offer-actions">
           <button type="button" className="button calc-accent-button" onClick={copyMessage} disabled={!message.trim() || stale}>
             {status?.ok ? <Check size={17} aria-hidden="true" /> : <ClipboardCopy size={17} aria-hidden="true" />}
@@ -124,6 +170,10 @@ function ClientOffer({ price, selected, volume, goal, draft, update, isExample }
             <Printer size={17} aria-hidden="true" /> КП в PDF
           </button>
         </div>
+        {client === 'call' && <aside className="calc-objection">
+          <p>Если говорят «Дорого»</p>
+          <blockquote>Подскажите, в какой бюджет хотите уложиться? Посмотрим, какие задачи важнее всего оставить</blockquote>
+        </aside>}
         <p className="sr-only" role="status">{status?.ok ? 'Текст скопирован' : ''}</p>
         {status && !status.ok && <p className="calc-field-hint" role="status">Текст выделен. Скопируй его вручную</p>}
       </>}
@@ -133,8 +183,10 @@ function ClientOffer({ price, selected, volume, goal, draft, update, isExample }
       <h1>Ведение соцсетей</h1>
       <p className="calc-print-price">{rubles(price)} в месяц</p>
       {goal && <><h2>Цель на месяц</h2><p>{goal}</p></>}
-      <h2>Что входит в пакет</h2>
-      <ul>{selected.map(task => <li key={task}>{task}</li>)}</ul>
+      {selected.length > 0 && <>
+        <h2>Что входит в пакет</h2>
+        <ul>{selected.map(task => <li key={task}>{task}</li>)}</ul>
+      </>}
       {volume && <><h2>Объём работ</h2><p>{volume}</p></>}
       <h2>Следующий шаг</h2>
       <p>Согласуем объём и дату старта</p>
@@ -143,48 +195,70 @@ function ClientOffer({ price, selected, volume, goal, draft, update, isExample }
 }
 
 const quoteStages = ['Цель', 'Пакет', 'Цена'] as const;
+const targetIds = {
+  income: 'target-income', workHours: 'target-hours', planned: 'target-planned',
+  reservedHours: 'target-nonclient', expenses: 'target-expenses', projectCost: 'target-project-cost', tax: 'target-tax',
+};
 
-function QuoteSteps({ rate, projectTasks, heading, draft, update, isExample }: {
+function focusScreen(heading: HTMLElement | null) {
+  heading?.focus({ preventScroll: true });
+  window.scrollTo(0, 0);
+}
+
+function QuoteSteps({ rate, projectTasks, heading, draft, update, navigate, isExample }: {
   rate: number | null; projectTasks: Task[]; heading: RefObject<HTMLHeadingElement | null>;
-  draft: QuoteDraft; update: (patch: Partial<QuoteDraft>) => void; isExample: boolean;
+  draft: QuoteDraft; update: (patch: Partial<QuoteDraft>) => void;
+  navigate: (step: QuoteDraft['step']) => void; isExample: boolean;
 }) {
-  const [error, setError] = useState('');
+  const [submitted, setSubmitted] = useState(false);
+  const [error, setError] = useState<{ field: 'hours' | 'planned'; message: string } | null>(null);
+  const settings = useRef<HTMLDialogElement>(null);
   const { inputs } = draft;
   const selected = tasks.filter(task => (draft.tasks ?? projectTasks).includes(task));
   const packageHours = readAmount(draft.hours, 2) ?? 0;
   const target = readTarget(inputs);
-  const result = 'error' in target || packageHours <= 0 || packageHours > 744 || !selected.length
+  const result = 'error' in target || packageHours <= 0 || packageHours > 744
     ? null : calculatePackage(target, packageHours, rate ?? 0);
   const quote = result && 'suggested' in result ? result : null;
   const step = draft.step === 2 && !quote ? 1 : draft.step;
   const priceText = draft.price ?? (quote ? format.format(quote.suggested) : '');
   const amount = readAmount(priceText, 0, 13);
   const offerPrice = amount !== null && amount > 0 ? amount : null;
+  const priceNeedsAttention = offerPrice === null || Boolean(quote && offerPrice < quote.minimum);
   const net = offerPrice !== null && quote && 'hours' in target ? Math.round(estimateNet(target, offerPrice, quote.count)) : null;
 
   function moveTo(next: QuoteDraft['step']) {
-    flushSync(() => { update({ step: next }); setError(''); });
-    heading.current?.focus({ preventScroll: true });
-    heading.current?.scrollIntoView({ block: 'start' });
+    flushSync(() => { navigate(next); setError(null); setSubmitted(false); });
+    focusScreen(heading.current);
   }
 
   function advance(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if ('error' in target) {
-      if (step === 1) moveTo(0);
-      setError(target.error);
+      if (step === 0 && target.field === 'planned') { moveTo(1); return; }
+      if (step === 1 && target.field !== 'planned') moveTo(0);
+      flushSync(() => setSubmitted(true));
+      if (target.field !== 'income' && target.field !== 'workHours' && target.field !== 'planned') settings.current?.showModal();
+      document.getElementById(targetIds[target.field])?.focus();
       return;
     }
     if (step === 0) { moveTo(1); return; }
-    if (packageHours <= 0 || packageHours > 744) { setError('Укажи общее время на пакет от 0,01 до 744 ч'); return; }
-    if (!selected.length) { setError('Добавь хотя бы одну задачу'); return; }
-    if (result && 'error' in result) { setError(result.error); return; }
+    if (packageHours <= 0 || packageHours > 744 || (result && 'error' in result)) {
+      const field = packageHours > 0 && packageHours <= target.hours && result ? 'planned' : 'hours';
+      flushSync(() => setError({ field, message: result && 'error' in result ? result.error : 'Укажи от 0,01 до 744 ч на пакет' }));
+      document.getElementById(field === 'planned' ? 'target-planned' : 'target-package-hours')?.focus();
+      return;
+    }
     moveTo(2);
+  }
+
+  function fieldError(field: keyof TargetInputs) {
+    return submitted && 'error' in target && target.field === field ? target.error : undefined;
   }
 
   function setInput(field: keyof TargetInputs, value: string) {
     update({ inputs: { ...inputs, [field]: value } });
-    setError('');
+    setError(null);
   }
 
   return <>
@@ -195,62 +269,56 @@ function QuoteSteps({ rate, projectTasks, heading, draft, update, isExample }: {
         </li>
       ))}
     </ol>
-    <h1 tabIndex={-1} ref={heading}>{['На какой доход ты хочешь выйти?', 'Что входит в пакет?', 'Какую цену назвать?'][step]}</h1>
+    <h1 tabIndex={-1} ref={heading}>{['Цель на месяц', 'Объём пакета', 'Цена пакета'][step]}</h1>
 
     {step < 2 && <form className="calc-wizard calc-target" onSubmit={advance} noValidate>
       {step === 0 ? <>
         <div className="calc-facts">
-          <AmountField id="target-income" label="Доход на руки за месяц" unit="₽" value={inputs.income} update={value => setInput('income', value)} placeholder="100 000" />
-          <AmountField id="target-hours" label="Рабочие часы за месяц" unit="ч" value={inputs.workHours} update={value => setInput('workHours', value)} placeholder="120" decimal />
+          <AmountField id="target-income" label="Доход на руки" unit="₽" value={inputs.income} update={value => setInput('income', value)} placeholder="100 000" error={fieldError('income')} />
+          <AmountField id="target-hours" label="Рабочие часы" unit="ч" value={inputs.workHours} update={value => setInput('workHours', value)} placeholder="120" decimal error={fieldError('workHours')} />
         </div>
-        <fieldset className="calc-costs">
-          <legend>По желанию</legend>
-          <div className="calc-facts">
-            <AmountField id="target-nonclient" label="Часы без клиентов" unit="ч" value={inputs.reservedHours} update={value => setInput('reservedHours', value)} placeholder="0" decimal optional />
-            <AmountField id="target-planned" label="Проектов в месяц" value={inputs.planned} update={value => setInput('planned', value)} placeholder="По загрузке" optional />
-            <AmountField id="target-expenses" label="Расходы за месяц" unit="₽" value={inputs.expenses} update={value => setInput('expenses', value)} placeholder="0" optional />
-            <AmountField id="target-project-cost" label="Расходы на проект" unit="₽" value={inputs.projectCost} update={value => setInput('projectCost', value)} placeholder="0" optional />
-            <AmountField id="target-tax" label="Налог и комиссии" unit="%" value={inputs.tax} update={value => setInput('tax', value)} placeholder="0" decimal optional />
-          </div>
-        </fieldset>
       </> : <>
-        <div className="calc-package-hours">
-          <AmountField id="target-package-hours" label="Часы на весь пакет за месяц" unit="ч" value={draft.hours}
-            update={hours => { update({ hours }); setError(''); }} placeholder="40" decimal hint="Включи общение с клиентом и правки" />
-          {quote && <p className="calc-hours-ready">Проектов по {format.format(packageHours)} ч в твоём плане: <strong>{quote.count}</strong></p>}
+        <div className="calc-facts">
+          <AmountField id="target-package-hours" label="Часы на пакет" unit="ч" value={draft.hours}
+            update={hours => { update({ hours }); setError(null); }} placeholder="40" decimal hint="За месяц, с общением и правками"
+            error={error?.field === 'hours' ? error.message : undefined} />
+          <AmountField id="target-planned" label="Проектов в месяц" value={inputs.planned} update={value => setInput('planned', value)}
+            placeholder={quote ? String(quote.count) : 'По загрузке'} hint="Можно оставить пустым"
+            error={fieldError('planned') ?? (error?.field === 'planned' ? error.message : undefined)} optional />
         </div>
-        <fieldset className="calc-package-tasks">
-          <legend>Что будешь делать</legend>
-          <div className="calc-chips">
-            {tasks.map(task => <label key={task}>
-              <input type="checkbox" checked={selected.includes(task)} onChange={event => {
-                const checked = event.target.checked;
-                update({ tasks: checked ? [...selected, task] : selected.filter(item => item !== task) });
-                setError('');
-              }} />
-              <span>{task}</span>
-            </label>)}
-          </div>
-        </fieldset>
-        <fieldset className="calc-costs calc-package-details">
-          <legend>Для предложения клиенту · по желанию</legend>
-          <div className="calc-facts">
-            <div className="calc-amount">
-              <label htmlFor="target-client-goal">Задача клиента</label>
-              <input id="target-client-goal" maxLength={180} value={draft.goal} onChange={event => update({ goal: event.target.value })} placeholder="Например, рассказать о новых услугах" />
-            </div>
-            <div className="calc-amount">
-              <label htmlFor="target-volume">Объём работ</label>
-              <input id="target-volume" maxLength={180} value={draft.volume} onChange={event => update({ volume: event.target.value })} placeholder="Например, 8 постов в месяц" />
-            </div>
-          </div>
-        </fieldset>
       </>}
-      {error && <p role="alert" className="calc-target-note">{error}</p>}
-      <button className="button calc-accent-button calc-step-action" type="submit">
-        {step === 0 ? 'Дальше к пакету' : 'Показать цену'} <ArrowRight size={18} aria-hidden="true" />
-      </button>
+      <div className="calc-step-actions">
+        <button className="button calc-accent-button" type="submit">
+          {step === 0 ? 'Дальше к пакету' : 'Показать цену'} <ArrowRight size={18} aria-hidden="true" />
+        </button>
+        <button className="calc-text-button" type="button" aria-haspopup="dialog" onClick={() => settings.current?.showModal()}>
+          {step === 0 ? 'Налоги, расходы и время без клиентов' : 'Задачи и детали для КП'} {step === 1 && selected.length > 0 && <span className="calc-count">{selected.length}</span>}
+        </button>
+      </div>
     </form>}
+    {step < 2 && <SettingsDialog dialog={settings} id="quote-settings" title={step === 0 ? 'Уточнить расчёт' : 'Детали для клиента'}>
+      {step === 0 ? <div className="calc-facts">
+        <AmountField id="target-nonclient" label="Часы без клиентов" unit="ч" value={inputs.reservedHours} update={value => setInput('reservedHours', value)} placeholder="0" decimal optional error={fieldError('reservedHours')} />
+        <AmountField id="target-expenses" label="Расходы за месяц" unit="₽" value={inputs.expenses} update={value => setInput('expenses', value)} placeholder="0" optional error={fieldError('expenses')} />
+        <AmountField id="target-project-cost" label="Расходы на проект" unit="₽" value={inputs.projectCost} update={value => setInput('projectCost', value)} placeholder="0" optional error={fieldError('projectCost')} />
+        <AmountField id="target-tax" label="Налог и комиссии" unit="%" value={inputs.tax} update={value => setInput('tax', value)} placeholder="0" decimal optional error={fieldError('tax')} />
+      </div> : <>
+        <div className="calc-facts calc-package-details">
+          <div className="calc-amount">
+            <label htmlFor="target-client-goal">Задача клиента</label>
+            <input id="target-client-goal" maxLength={180} value={draft.goal} onChange={event => update({ goal: event.target.value })} placeholder="Рассказать о новых услугах" />
+          </div>
+          <div className="calc-amount">
+            <label htmlFor="target-volume">Объём работ</label>
+            <input id="target-volume" maxLength={180} value={draft.volume} onChange={event => update({ volume: event.target.value })} placeholder="8 постов в месяц" />
+          </div>
+        </div>
+        {taskGroups.map(group => <fieldset className="calc-package-tasks" key={group.title}>
+          <legend>{group.title}</legend>
+          <TaskChips choices={group.items} selected={selected} update={next => update({ tasks: next })} />
+        </fieldset>)}
+      </>}
+    </SettingsDialog>}
 
     {step === 2 && quote && 'hours' in target && <div className="calc-quote-layout">
       <section className="calc-result calc-quote-price" aria-label="Расчёт цены пакета">
@@ -261,15 +329,19 @@ function QuoteSteps({ rate, projectTasks, heading, draft, update, isExample }: {
             onChange={event => update({ price: event.target.value })}
             onBlur={() => {
               if (draft.price !== null && offerPrice !== null) update({ price: format.format(offerPrice) });
-            }} aria-invalid={offerPrice === null || undefined} aria-describedby="offer-price-feedback" />
-          <span aria-hidden="true">₽</span>
+            }} aria-invalid={offerPrice === null || undefined}
+            aria-describedby={priceNeedsAttention || draft.price !== null ? 'offer-price-feedback' : undefined} />
+          <span aria-hidden="true">₽ <Pencil size={15} /></span>
         </div>
-        <div className="calc-price-feedback" id="offer-price-feedback">
+        {(priceNeedsAttention || draft.price !== null) && <div className="calc-price-feedback" id="offer-price-feedback">
           {offerPrice === null ? <p>Введи цену больше 0 ₽</p> : offerPrice < quote.minimum
             ? <p className="calc-price-warning">Для твоей цели нужно ещё {rubles(quote.minimum - offerPrice)} за пакет</p>
-            : <p>{draft.price === null && rate !== null && quote.current >= quote.minimum ? 'Текущая ставка покрывает твою цель' : 'При этой цене ты выходишь на свой доход'}</p>}
+            : null}
           {draft.price !== null && <button type="button" className="calc-text-button" onClick={() => update({ price: null })}>Вернуть расчётную цену</button>}
-        </div>
+        </div>}
+      </section>
+      <ClientOffer price={offerPrice} selected={selected} goal={draft.goal.trim()} volume={draft.volume.trim()} draft={draft} update={update} isExample={isExample} />
+      <section className="calc-quote-details" aria-label="Подробности расчёта">
         <dl className="calc-price-comparison">
           <div><dt>Минимум для твоей цели</dt><dd>{rubles(quote.minimum)}</dd></div>
           {rate !== null && <div><dt>Тот же объём по твоей ставке</dt><dd>{rubles(quote.current)}</dd></div>}
@@ -279,11 +351,12 @@ function QuoteSteps({ rate, projectTasks, heading, draft, update, isExample }: {
           <div><dt>На руки за месяц</dt><dd>{net === null ? '…' : rubles(net)}</dd></div>
         </dl>
       </section>
-      <ClientOffer price={offerPrice} selected={selected} goal={draft.goal.trim()} volume={draft.volume.trim()} draft={draft} update={update} isExample={isExample} />
       {lesson.botUrl && <a className="text-link calc-lesson-link" href={lesson.botUrl}>{lesson.title} · урок в Telegram <ArrowRight size={18} aria-hidden="true" /></a>}
     </div>}
   </>;
 }
+
+type CalculatorRoute = { view: CalculatorDraft['view']; step: QuoteDraft['step'] };
 
 function CalculatorPage() {
   const [saved, setSaved] = useState(loadDraft);
@@ -297,9 +370,27 @@ function CalculatorPage() {
 
   const { projects, submitted, view } = draft;
   const [showErrors, setShowErrors] = useState(false);
+  const [taskProjectId, setTaskProjectId] = useState<number | null>(null);
+  const projectDialog = useRef<HTMLDialogElement>(null);
   const result = useRef<HTMLElement>(null);
   const rateHeading = useRef<HTMLHeadingElement>(null);
   const quoteHeading = useRef<HTMLHeadingElement>(null);
+  const initialRoute = useRef<CalculatorRoute>({ view: saved.view, step: saved.quote.step });
+
+  useEffect(() => {
+    history.replaceState({ ...history.state, smm: initialRoute.current }, '');
+    function goBack(event: PopStateEvent) {
+      const route: CalculatorRoute | undefined = event.state?.smm;
+      if (!route) return;
+      flushSync(() => {
+        setExample(null);
+        setSaved(previous => ({ ...previous, view: route.view, quote: { ...previous.quote, step: route.step } }));
+      });
+      requestAnimationFrame(() => focusScreen(route.view === 'quote' ? quoteHeading.current : rateHeading.current));
+    }
+    window.addEventListener('popstate', goBack);
+    return () => window.removeEventListener('popstate', goBack);
+  }, []);
 
   const values = projects.map(project => ({
     id: project.id, price: readAmount(project.price), hours: readAmount(project.hours, 2),
@@ -312,19 +403,24 @@ function CalculatorPage() {
   const benchmarkText = rate < hourlyBenchmark.low ? 'Твоя ставка ниже ориентира'
     : rate > hourlyBenchmark.high ? 'Твоя ставка выше ориентира' : 'Твоя ставка близка к ценам из каталога';
   const currentTasks = [...new Set(projects.flatMap(project => project.tasks))];
+  const taskProject = projects.find(project => project.id === taskProjectId);
   const showingQuote = view === 'quote';
 
+  function navigate(view: CalculatorRoute['view'], step = draft.quote.step) {
+    if (!example && (view !== draft.view || step !== draft.quote.step)) {
+      history.pushState({ ...history.state, smm: { view, step } }, '');
+    }
+    update(previous => ({ ...previous, view, quote: { ...previous.quote, step } }));
+  }
+
   function openQuote() {
-    flushSync(() => update(previous => ({ ...previous, view: 'quote' })));
-    quoteHeading.current?.focus({ preventScroll: true });
-    quoteHeading.current?.scrollIntoView({ block: 'start' });
+    flushSync(() => navigate('quote'));
+    focusScreen(quoteHeading.current);
   }
 
   function returnToRate() {
-    flushSync(() => update(previous => ({ ...previous, view: 'rate' })));
-    const heading = result.current ?? rateHeading.current;
-    heading?.focus({ preventScroll: true });
-    heading?.scrollIntoView({ block: 'start' });
+    flushSync(() => navigate('rate'));
+    focusScreen(rateHeading.current);
   }
 
   function toggleExample() {
@@ -335,8 +431,11 @@ function CalculatorPage() {
     const heading = example
       ? saved.view === 'quote' ? quoteHeading.current : rateHeading.current
       : result.current;
-    heading?.focus({ preventScroll: true });
-    heading?.scrollIntoView({ block: 'start' });
+    if (example) focusScreen(heading);
+    else {
+      heading?.focus({ preventScroll: true });
+      heading?.scrollIntoView({ block: 'start' });
+    }
   }
 
   function changeProjects(change: (projects: Project[]) => Project[], clearResult = true) {
@@ -381,22 +480,16 @@ function CalculatorPage() {
         <nav className="shell calc-nav" aria-label="Навигация">
           <a className="brand" href="../">Дорогой СММ</a>
           {example ? <button type="button" onClick={toggleExample}>К своим цифрам</button>
-            : showingQuote && <button type="button" onClick={returnToRate}>К ставке</button>}
+            : showingQuote ? <button type="button" onClick={returnToRate}>К ставке</button>
+            : <button type="button" onClick={toggleExample}>Открыть пример</button>}
         </nav>
       </header>
       <main id="calculator-main" className={showingQuote ? 'shell calc-main calc-quote-page' : 'shell calc-main'} tabIndex={-1}>
-        {example && <div className="calc-demo-notice">
-          <span>Пример расчёта</span>
-          <button type="button" onClick={toggleExample}>Подставить свои цифры <ArrowRight size={15} aria-hidden="true" /></button>
-        </div>}
+        {example && <p className="calc-demo-notice">Пример расчёта</p>}
         <div hidden={showingQuote}>
           <div className="calc-hero">
-            <h1 className="display-heading" tabIndex={-1} ref={rateHeading}>Сколько стоит твой час?</h1>
-            <p>Укажи оплату и время по проектам за один и тот же месяц</p>
-            <div className="calc-entry-options">
-              {!example && <button type="button" onClick={toggleExample}>Попробовать на примере</button>}
-              <button type="button" onClick={openQuote}><Phone size={15} aria-hidden="true" /> Сразу к цене</button>
-            </div>
+            <h1 tabIndex={-1} ref={rateHeading}>Твоя ставка за час</h1>
+            <p>Оплата и часы работы за один месяц</p>
           </div>
 
           <form id="calculator" className="calc-form" onSubmit={showEstimate} noValidate>
@@ -409,33 +502,37 @@ function CalculatorPage() {
                     <AmountField id={'project-price-' + id} label="Оплата за месяц" value={price} placeholder="30 000" unit="₽"
                       update={value => updateProject(id, 'price', value)}
                       error={showErrors && parsed.price === null ? 'Укажи оплату от 0 ₽' : undefined} />
-                    <AmountField id={'project-hours-' + id} label="Часы за тот же месяц" value={hours} placeholder="60" unit="ч"
-                      hint="Включи переписку, созвоны и правки"
+                    <AmountField id={'project-hours-' + id} label="Часы работы" value={hours} placeholder="60" unit="ч"
                       update={value => updateProject(id, 'hours', value)} decimal
                       error={showErrors && (parsed.hours === null || parsed.hours <= 0 || parsed.hours > 744) ? 'Укажи от 0,01 до 744 ч' : undefined} />
                   </div>
-                  <fieldset className="calc-current-tasks">
-                    <legend>Задачи на проекте · по желанию</legend>
-                    <div className="calc-chips">
-                      {commonTasks.map(task => <label key={task}><input type="checkbox" checked={projectTasks.includes(task)} onChange={event => {
-                        const checked = event.target.checked;
-                        changeProjects(previous => previous.map(project => project.id === id ? {
-                          ...project, tasks: checked ? [...project.tasks, task] : project.tasks.filter(item => item !== task),
-                        } : project), false);
-                      }} /><span>{task}</span></label>)}
-                    </div>
-                  </fieldset>
-                  {projects.length > 1 && <button className="calc-remove" aria-label={`Убрать проект ${index + 1}`} type="button" onClick={() => {
-                    changeProjects(previous => previous.filter(project => project.id !== id));
-                  }}>Убрать проект</button>}
+                  <div className="calc-project-actions">
+                    <button className="calc-text-button" type="button" aria-haspopup="dialog" onClick={() => {
+                      flushSync(() => setTaskProjectId(id));
+                      projectDialog.current?.showModal();
+                    }}>Задачи проекта {projectTasks.length > 0 && <span className="calc-count">{projectTasks.length}</span>}</button>
+                    {projects.length > 1 && <button className="calc-text-button" aria-label={`Убрать проект ${index + 1}`} type="button" onClick={() => {
+                      changeProjects(previous => previous.filter(project => project.id !== id));
+                    }}>Убрать</button>}
+                  </div>
                 </fieldset>;
               })}
             </div>
+            <p className="calc-field-hint calc-hours-hint">В часы входят созвоны, переписка и правки</p>
             <div className="calc-form-actions">
-              <button type="button" className="calc-add" onClick={addProject}><Plus size={17} aria-hidden="true" /> Добавить проект</button>
-              <button type="submit" className="button calc-accent-button calc-submit">Посчитать мой час <ArrowDown size={18} aria-hidden="true" /></button>
+              <button type="submit" className="button calc-accent-button calc-submit">Посчитать ставку <ArrowDown size={18} aria-hidden="true" /></button>
+              <button type="button" className="calc-text-button" onClick={addProject}><Plus size={17} aria-hidden="true" /> Добавить проект</button>
             </div>
           </form>
+          <SettingsDialog dialog={projectDialog} id="project-tasks" title="Задачи проекта">
+            {taskProject && <TaskChips choices={commonTasks} selected={taskProject.tasks} update={next =>
+              changeProjects(previous => previous.map(project => project.id === taskProject.id ? { ...project, tasks: next } : project), false)
+            } />}
+          </SettingsDialog>
+
+          {!estimate && <div className="calc-quick-link">
+            <button className="calc-text-button" type="button" onClick={openQuote}>Сразу к цене пакета <ArrowRight size={18} aria-hidden="true" /></button>
+          </div>}
 
           {estimate && (
             <section id="estimate" className="calc-result" aria-labelledby="estimate-heading" ref={result} tabIndex={-1}>
@@ -457,7 +554,7 @@ function CalculatorPage() {
                   <strong>{benchmarkText}</strong>
                   <p>{format.format(hourlyBenchmark.low)}–{rubles(hourlyBenchmark.high)} в час по <a href={hourlyBenchmark.url} target="_blank" rel="noreferrer">{hourlyBenchmark.count} предложениям Workspace</a>, включая агентства</p>
                 </div>
-                <button type="button" className="button calc-accent-button calc-result-action" onClick={openQuote}>Рассчитать новый чек <ArrowRight size={18} aria-hidden="true" /></button>
+                <button type="button" className="button calc-accent-button calc-result-action" onClick={openQuote}>Рассчитать цену пакета <ArrowRight size={18} aria-hidden="true" /></button>
               </div>
             </section>
           )}
@@ -465,13 +562,10 @@ function CalculatorPage() {
         {showingQuote && <div className="calc-quote-content">
           <QuoteSteps key={example ? 'example' : 'own'} rate={estimate ? rate : null} projectTasks={estimate ? currentTasks : []}
             heading={quoteHeading} draft={draft.quote} isExample={Boolean(example)}
+            navigate={step => navigate('quote', step)}
             update={patch => update(previous => ({ ...previous, quote: { ...previous.quote, ...patch } }))} />
         </div>}
       </main>
-      <footer className="shell calc-footer">
-        <a href="../">Дорогой СММ</a>
-        {showingQuote ? <button type="button" onClick={returnToRate}>К ставке</button> : <a href="#calculator">К расчёту</a>}
-      </footer>
     </>
   );
 }

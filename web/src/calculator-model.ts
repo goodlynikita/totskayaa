@@ -120,7 +120,7 @@ export function readAmount(value: string, decimals = 0, digits = 7) {
   return whole.test(normalized) ? Number(normalized) : null;
 }
 
-export function readTarget(input: TargetInputs): PriceTarget | { error: string } {
+export function readTarget(input: TargetInputs): PriceTarget | { error: string; field: keyof TargetInputs } {
   const income = readAmount(input.income);
   const work = readAmount(input.workHours, 2);
   const reserved = readAmount(input.reservedHours.trim() || '0', 2);
@@ -129,15 +129,19 @@ export function readTarget(input: TargetInputs): PriceTarget | { error: string }
   const tax = readAmount(input.tax.trim() || '0', 2);
   const planned = readAmount(input.planned.trim() || '0');
 
-  if (income === null || income <= 0 || work === null || work <= 0 || work > 744) {
-    return { error: 'Укажи доход больше нуля и от 0,01 до 744 рабочих часов' };
+  if (income === null || income <= 0) {
+    return { field: 'income', error: 'Укажи желаемый доход больше 0 ₽' };
+  }
+  if (work === null || work <= 0 || work > 744) {
+    return { field: 'workHours', error: 'Укажи от 0,01 до 744 рабочих часов' };
   }
   if (reserved === null || reserved >= work) {
-    return { error: 'Часов без клиентов должно быть меньше, чем всех рабочих часов' };
+    return { field: 'reservedHours', error: 'Часов без клиентов должно быть меньше, чем рабочих часов' };
   }
-  if (fixed === null || variable === null || tax === null || tax >= 100 || planned === null) {
-    return { error: 'Проверь расходы, число проектов и налог с комиссиями. Процент должен быть меньше 100%' };
-  }
+  if (fixed === null) return { field: 'expenses', error: 'Введи расходы в рублях' };
+  if (variable === null) return { field: 'projectCost', error: 'Введи расходы в рублях' };
+  if (tax === null || tax >= 100) return { field: 'tax', error: 'Укажи процент от 0 до 99,99' };
+  if (planned === null) return { field: 'planned', error: 'Введи целое число проектов' };
   return { income, hours: work - reserved, fixed, variable, tax, planned };
 }
 
