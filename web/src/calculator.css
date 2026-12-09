@@ -206,9 +206,61 @@
   white-space: nowrap;
 }
 
+.hour-next {
+  display: grid;
+  gap: 12px 24px;
+  align-items: end;
+  margin-block-start: clamp(15px, 3vw, 30px);
+  padding: clamp(14px, 2.6vw, 24px) clamp(15px, 3.6vw, 36px);
+  border: 1px solid #5d4437;
+  border-radius: clamp(15px, 2.6vw, 24px);
+  background: #211815;
+}
+
+.hour-next h2 {
+  margin: 0;
+  color: var(--cream);
+  font-size: clamp(1.12rem, 2.6vw, 1.55rem);
+  font-weight: 800;
+  line-height: 1.24;
+}
+
+.hour-next p {
+  max-width: 62ch;
+  margin: 6px 0 0;
+  color: #dec8b9;
+  font-size: .925rem;
+  line-height: 1.5;
+}
+
+.hour-next-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  justify-self: start;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 100px;
+  background: #f4d1b9;
+  color: #322018;
+  font-size: .875rem;
+  font-weight: 800;
+  line-height: 1.25;
+  text-decoration: none;
+}
+
+.hour-next-link:hover {
+  background: #ffe1cc;
+}
+
 @media (min-width: 640px) {
   .hour-calculator {
     grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);
+  }
+
+  .hour-next {
+    grid-template-columns: minmax(0, 1fr) auto;
   }
 }
 

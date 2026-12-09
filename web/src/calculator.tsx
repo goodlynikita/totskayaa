@@ -94,6 +94,17 @@ function CalculatorPage() {
           <p>{result?.formula ?? 'Оплата ÷ часы'}</p>
         </section>
       </div>
+
+      {result && <section className="hour-next" aria-labelledby="hour-next-title">
+        <div>
+          <h2 id="hour-next-title">Что делать с этой цифрой?</h2>
+          <p>{result.hourly > 0
+            ? 'Умножь эту цифру на часы нового проекта с учётом правок. Так узнаешь цену при той же оплате за час'
+            : 'Если работа была бесплатной, возьми для расчёта оплату и часы другого проекта'}</p>
+          <p>На мини-курсе Вика показывает, как посчитать новый чек и обсудить его с клиентом</p>
+        </div>
+        <a className="hour-next-link" href="../program/">Смотреть программу <span aria-hidden="true">→</span></a>
+      </section>}
     </main>
   </>;
 }
