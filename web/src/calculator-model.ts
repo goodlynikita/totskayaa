@@ -3,7 +3,7 @@ import { tasks } from './calculator-data';
 export type Task = (typeof tasks)[number];
 export type Project = { id: number; price: string; hours: string; tasks: Task[] };
 export type Client = 'call' | 'new' | 'existing';
-type MessageDraft = { text: string; template: string };
+type MessageDraft = { text: string; template: string; format?: 2 };
 
 const emptyTarget = {
   income: '', workHours: '', reservedHours: '', planned: '', expenses: '', projectCost: '', tax: '',
@@ -18,6 +18,7 @@ export type QuoteDraft = {
   hours: string;
   volume: string;
   goal: string;
+  metric: string;
   price: string | null;
   client: Client;
   messages: Partial<Record<Client, MessageDraft>>;
@@ -39,7 +40,7 @@ export function emptyProject(id: number): Project {
 function newDraft(): CalculatorDraft {
   return {
     projects: [emptyProject(1)], submitted: false, view: 'rate',
-    quote: { step: 0, inputs: emptyTarget, tasks: null, hours: '', volume: '', goal: '', price: null, client: 'call', messages: {} },
+    quote: { step: 0, inputs: emptyTarget, tasks: null, hours: '', volume: '', goal: '', metric: '', price: null, client: 'call', messages: {} },
   };
 }
 
@@ -51,6 +52,7 @@ export function exampleDraft(): CalculatorDraft {
   draft.quote.hours = '40';
   draft.quote.volume = '8 постов и 12 сторис в месяц';
   draft.quote.goal = 'Регулярно знакомить аудиторию с услугами';
+  draft.quote.metric = 'Обращения в личку из соцсетей';
   return draft;
 }
 
@@ -90,13 +92,17 @@ export function loadDraft(): CalculatorDraft {
     fallback.quote.hours = readText(quote.hours);
     fallback.quote.volume = readText(quote.volume, 180);
     fallback.quote.goal = readText(quote.goal, 180);
+    fallback.quote.metric = readText(quote.metric, 180);
     fallback.quote.price = typeof quote.price === 'string' ? readText(quote.price) : null;
     fallback.quote.client = quote.client === 'new' || quote.client === 'existing' ? quote.client : 'call';
     if (isRecord(quote.messages)) {
       for (const client of ['call', 'new', 'existing'] as const) {
         const message = quote.messages[client];
         if (isRecord(message) && typeof message.text === 'string' && typeof message.template === 'string') {
-          fallback.quote.messages[client] = { text: readText(message.text, 2400), template: readText(message.template, 2400) };
+          fallback.quote.messages[client] = {
+            text: readText(message.text, 2400), template: readText(message.template, 2400),
+            format: message.format === 2 ? 2 : undefined,
+          };
         }
       }
     }
