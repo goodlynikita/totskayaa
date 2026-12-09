@@ -1,11 +1,14 @@
 export type Calculation = { pay: string; hours: string };
+export type ProjectQuote = { hours: string; price: string | null };
 
 export const exampleCalculation: Calculation = { pay: '30 000', hours: '60' };
+export const exampleQuote: ProjectQuote = { hours: '20', price: '12 000' };
 export const amountFormat = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 });
 export const hourlyFormat = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 });
 
 const calculationKey = 'dorogoy-smm:calculator:v2';
 const previousKey = 'dorogoy-smm:calculator:v1';
+const quoteKey = 'dorogoy-smm:calculator:project:v1';
 const emptyCalculation: Calculation = { pay: '', hours: '' };
 
 export function readAmount(value: string, kind: keyof Calculation) {
@@ -52,6 +55,27 @@ export function loadCalculation(): Calculation {
 export function saveCalculation(calculation: Calculation) {
   try {
     localStorage.setItem(calculationKey, JSON.stringify(calculation));
+  } catch {
+    // The calculator still works when browser storage is unavailable.
+  }
+}
+
+export function loadQuote(): ProjectQuote {
+  try {
+    const saved: unknown = JSON.parse(localStorage.getItem(quoteKey) ?? 'null');
+    if (isRecord(saved)) {
+      const values = readCalculation(saved.price, saved.hours);
+      return { hours: values.hours, price: typeof saved.price === 'string' ? values.pay : null };
+    }
+  } catch {
+    // The calculator can start without a stored project.
+  }
+  return { hours: '', price: null };
+}
+
+export function saveQuote(quote: ProjectQuote) {
+  try {
+    localStorage.setItem(quoteKey, JSON.stringify(quote));
   } catch {
     // The calculator still works when browser storage is unavailable.
   }
