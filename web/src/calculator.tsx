@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent, type RefObject } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { ArrowDown, ArrowRight, Check, ClipboardCopy, Plus } from 'lucide-react';
@@ -132,24 +132,18 @@ function ClientOffer({ price, scope, drafts, updateDraft }: {
 
 const quoteStages = ['Цель', 'Пакет', 'Цена'] as const;
 
-function QuotePage() {
-  const [start] = useState(() => {
-    const fragment = new URLSearchParams(window.location.hash.slice(1));
-    const base = fragment.get('rate');
-    const rate = base !== null && /^\d+(?:\.\d{1,2})?$/.test(base) ? Number(base) : null;
-    const indexes = new Set((fragment.get('tasks') ?? '').split('.').filter(value => /^\d+$/.test(value)).map(Number));
-    return { rate: rate !== null && Number.isFinite(rate) ? rate : null, tasks: tasks.filter((_, index) => indexes.has(index)) };
-  });
+function QuoteSteps({ rate, projectTasks, heading }: {
+  rate: number; projectTasks: Task[]; heading: RefObject<HTMLHeadingElement | null>;
+}) {
   const [step, setStep] = useState(0);
   const [offerDraft, setOfferDraft] = useState<{ key: string; messages: Partial<Record<Client, string>> }>({ key: '', messages: {} });
-  const [selected, setSelected] = useState<Task[]>(start.tasks);
+  const [editedTasks, setEditedTasks] = useState<Task[] | null>(null);
   const [packageTime, setPackageTime] = useState('');
   const [inputs, setInputs] = useState<TargetInputs>({
     income: '', workHours: '', reservedHours: '', planned: '', expenses: '', projectCost: '', tax: '',
   });
   const [error, setError] = useState('');
-  const heading = useRef<HTMLHeadingElement>(null);
-
+  const selected = editedTasks ?? projectTasks;
   const scope = tasks.filter(task => selected.includes(task)).map(task => task.toLowerCase()).join(', ');
   const packageHours = readAmount(packageTime, 2) ?? 0;
   const target = readTarget(inputs);
@@ -180,78 +174,73 @@ function QuotePage() {
   }
 
   return <>
-    <header className="calc-header"><nav className="shell calc-nav" aria-label="Навигация">
-      <a className="brand" href="../../">Дорогой СММ</a><a href="../">Калькулятор часа</a>
-    </nav></header>
-    <main className="shell calc-main calc-quote-page">
-      <ol className="calc-progress" aria-label="Шаги расчёта">
-        {quoteStages.map((stage, index) => (
-          <li key={stage} aria-current={index === step ? 'step' : undefined} className={index < step ? 'is-done' : undefined}>
-            {index < step ? <button type="button" onClick={() => moveTo(index)}><Check size={16} aria-hidden="true" />{stage}</button> : <span>{stage}</span>}
-          </li>
-        ))}
-      </ol>
-      <h1 tabIndex={-1} ref={heading}>{['На какой доход ты хочешь выйти?', 'Что входит в пакет?', 'Цена твоего пакета'][step]}</h1>
+    <ol className="calc-progress" aria-label="Шаги расчёта">
+      {quoteStages.map((stage, index) => (
+        <li key={stage} aria-current={index === step ? 'step' : undefined} className={index < step ? 'is-done' : undefined}>
+          {index < step ? <button type="button" onClick={() => moveTo(index)}><Check size={16} aria-hidden="true" />{stage}</button> : <span>{stage}</span>}
+        </li>
+      ))}
+    </ol>
+    <h1 tabIndex={-1} ref={heading}>{['На какой доход ты хочешь выйти?', 'Что входит в пакет?', 'Цена твоего пакета'][step]}</h1>
 
-      {step < 2 && <form className="calc-wizard calc-target" onSubmit={advance} noValidate>
-        {step === 0 ? <>
+    {step < 2 && <form className="calc-wizard calc-target" onSubmit={advance} noValidate>
+      {step === 0 ? <>
+        <div className="calc-facts">
+          <AmountField id="target-income" label="Желаемый доход на руки, ₽/мес." value={inputs.income} update={value => setInput('income', value)} placeholder="100 000" />
+          <AmountField id="target-hours" label="Рабочих часов в месяц" value={inputs.workHours} update={value => setInput('workHours', value)} placeholder="120" decimal />
+        </div>
+        <fieldset className="calc-costs">
+          <legend>По желанию</legend>
           <div className="calc-facts">
-            <AmountField id="target-income" label="Желаемый доход на руки, ₽/мес." value={inputs.income} update={value => setInput('income', value)} placeholder="100 000" />
-            <AmountField id="target-hours" label="Рабочих часов в месяц" value={inputs.workHours} update={value => setInput('workHours', value)} placeholder="120" decimal />
+            <AmountField id="target-nonclient" label="Часы без клиентов" value={inputs.reservedHours} update={value => setInput('reservedHours', value)} placeholder="0" decimal optional />
+            <AmountField id="target-planned" label="Проектов в месяц" value={inputs.planned} update={value => setInput('planned', value)} placeholder="По загрузке" optional />
+            <AmountField id="target-expenses" label="Расходы в месяц, ₽" value={inputs.expenses} update={value => setInput('expenses', value)} placeholder="0" optional />
+            <AmountField id="target-project-cost" label="Расходы на проект, ₽" value={inputs.projectCost} update={value => setInput('projectCost', value)} placeholder="0" optional />
+            <AmountField id="target-tax" label="Налог и комиссии, %" value={inputs.tax} update={value => setInput('tax', value)} placeholder="0" decimal optional />
           </div>
-          <fieldset className="calc-costs">
-            <legend>По желанию</legend>
-            <div className="calc-facts">
-              <AmountField id="target-nonclient" label="Часы без клиентов" value={inputs.reservedHours} update={value => setInput('reservedHours', value)} placeholder="0" decimal optional />
-              <AmountField id="target-planned" label="Проектов в месяц" value={inputs.planned} update={value => setInput('planned', value)} placeholder="По загрузке" optional />
-              <AmountField id="target-expenses" label="Расходы в месяц, ₽" value={inputs.expenses} update={value => setInput('expenses', value)} placeholder="0" optional />
-              <AmountField id="target-project-cost" label="Расходы на проект, ₽" value={inputs.projectCost} update={value => setInput('projectCost', value)} placeholder="0" optional />
-              <AmountField id="target-tax" label="Налог и комиссии, %" value={inputs.tax} update={value => setInput('tax', value)} placeholder="0" decimal optional />
-            </div>
-          </fieldset>
-        </> : <>
-          <fieldset className="calc-package-tasks">
-            <legend>Отметь свои задачи</legend>
-            <div className="calc-chips">
-              {tasks.map(task => <label key={task}>
-                <input type="checkbox" checked={selected.includes(task)} onChange={event => {
-                  const checked = event.target.checked;
-                  setSelected(previous => checked ? [...previous, task] : previous.filter(item => item !== task));
-                  setError('');
-                }} />
-                <span>{task}</span>
-              </label>)}
-            </div>
-          </fieldset>
-          <div className="calc-package-hours">
-            <AmountField id="target-package-hours" label="Часы на весь пакет в месяц" value={packageTime}
-              update={value => { setPackageTime(value); setError(''); }} placeholder="40" decimal />
-            <p>Сложи часы по выбранным задачам</p>
+        </fieldset>
+      </> : <>
+        <fieldset className="calc-package-tasks">
+          <legend>Отметь свои задачи</legend>
+          <div className="calc-chips">
+            {tasks.map(task => <label key={task}>
+              <input type="checkbox" checked={selected.includes(task)} onChange={event => {
+                const checked = event.target.checked;
+                setEditedTasks(checked ? [...selected, task] : selected.filter(item => item !== task));
+                setError('');
+              }} />
+              <span>{task}</span>
+            </label>)}
           </div>
-        </>}
-        {error && <p role="alert" className="calc-target-note">{error}</p>}
-        <button className="button calc-accent-button" type="submit">
-          {step === 0 ? 'Дальше к пакету' : 'Показать цену'} <ArrowRight size={18} aria-hidden="true" />
-        </button>
-      </form>}
-
-      {step === 2 && quote && 'hours' in target && <>
-        <section className="calc-result calc-quote-price" aria-label="Расчёт цены пакета">
-          <p className="calc-hourly-rate">{rubles(quote.price)}</p>
-          <p className="calc-result-note">за пакет в месяц · {format.format(packageHours)} ч работы</p>
-          <dl className="calc-target-metrics">
-            <div><dt>Проектов в расчёте</dt><dd>{quote.count}</dd></div>
-            <div><dt>Доход на руки при такой загрузке</dt><dd>{rubles(quote.net)} в месяц</dd></div>
-          </dl>
-          {start.rate !== null && <p>По твоей текущей ставке тот же объём стоил бы {rubles(start.rate * packageHours)}</p>}
-          <p className="calc-price-method">На клиентов есть {format.format(target.hours)} ч, а один пакет занимает {format.format(packageHours)} ч</p>
-          {quote.minimum < quote.price && <p className="calc-price-method">Твой минимум {rubles(quote.minimum)}. Для предложения округлили его вверх</p>}
-        </section>
-        <ClientOffer price={quote.price} scope={scope} drafts={drafts}
-          updateDraft={(client, value) => setOfferDraft({ key: offerKey, messages: { ...drafts, [client]: value } })} />
-        {lesson.botUrl && <a className="text-link calc-lesson-link" href={lesson.botUrl}>{lesson.title} · урок в Telegram <ArrowRight size={18} aria-hidden="true" /></a>}
+        </fieldset>
+        <div className="calc-package-hours">
+          <AmountField id="target-package-hours" label="Часы на весь пакет в месяц" value={packageTime}
+            update={value => { setPackageTime(value); setError(''); }} placeholder="40" decimal />
+          <p>Сложи часы по выбранным задачам</p>
+        </div>
       </>}
-    </main>
+      {error && <p role="alert" className="calc-target-note">{error}</p>}
+      <button className="button calc-accent-button" type="submit">
+        {step === 0 ? 'Дальше к пакету' : 'Показать цену'} <ArrowRight size={18} aria-hidden="true" />
+      </button>
+    </form>}
+
+    {step === 2 && quote && 'hours' in target && <>
+      <section className="calc-result calc-quote-price" aria-label="Расчёт цены пакета">
+        <p className="calc-hourly-rate">{rubles(quote.price)}</p>
+        <p className="calc-result-note">за пакет в месяц · {format.format(packageHours)} ч работы</p>
+        <dl className="calc-target-metrics">
+          <div><dt>Проектов в расчёте</dt><dd>{quote.count}</dd></div>
+          <div><dt>Доход на руки при такой загрузке</dt><dd>{rubles(quote.net)} в месяц</dd></div>
+        </dl>
+        <p>По твоей текущей ставке тот же объём стоил бы {rubles(rate * packageHours)}</p>
+        <p className="calc-price-method">На клиентов есть {format.format(target.hours)} ч, а один пакет занимает {format.format(packageHours)} ч</p>
+        {quote.minimum < quote.price && <p className="calc-price-method">Твой минимум {rubles(quote.minimum)}. Для предложения округлили его вверх</p>}
+      </section>
+      <ClientOffer price={quote.price} scope={scope} drafts={drafts}
+        updateDraft={(client, value) => setOfferDraft({ key: offerKey, messages: { ...drafts, [client]: value } })} />
+      {lesson.botUrl && <a className="text-link calc-lesson-link" href={lesson.botUrl}>{lesson.title} · урок в Telegram <ArrowRight size={18} aria-hidden="true" /></a>}
+    </>}
   </>;
 }
 
@@ -260,7 +249,10 @@ function CalculatorPage() {
   const [projects, setProjects] = useState<Project[]>([{ id: 1, price: '', hours: '', tasks: [] }]);
   const [submitted, setSubmitted] = useState(false);
   const [showErrors, setShowErrors] = useState(false);
+  const [activeView, setActiveView] = useState<'rate' | 'quote'>('rate');
+  const [quoteStarted, setQuoteStarted] = useState(false);
   const result = useRef<HTMLElement>(null);
+  const quoteHeading = useRef<HTMLHeadingElement>(null);
 
   const values = projects.map(project => ({
     id: project.id, price: readAmount(project.price), hours: readAmount(project.hours, 2),
@@ -272,10 +264,23 @@ function CalculatorPage() {
   const estimate = submitted && ready;
   const benchmarkText = rate < hourlyBenchmark.low ? 'Твоя ставка ниже ориентира'
     : rate > hourlyBenchmark.high ? 'Твоя ставка выше ориентира' : 'Твоя ставка близка к ценам из каталога';
-  const currentTasks = new Set(projects.flatMap(project => project.tasks));
-  const quoteParams = new URLSearchParams({ rate: rate.toFixed(2) });
-  if (currentTasks.size) quoteParams.set('tasks', tasks.flatMap((task, index) => currentTasks.has(task) ? [index] : []).join('.'));
-  const quoteUrl = './quote/#' + quoteParams;
+  const currentTasks = [...new Set(projects.flatMap(project => project.tasks))];
+  const showingQuote = activeView === 'quote';
+
+  function openQuote() {
+    flushSync(() => {
+      setQuoteStarted(true);
+      setActiveView('quote');
+    });
+    quoteHeading.current?.focus({ preventScroll: true });
+    quoteHeading.current?.scrollIntoView({ block: 'start' });
+  }
+
+  function returnToRate() {
+    flushSync(() => setActiveView('rate'));
+    result.current?.focus({ preventScroll: true });
+    result.current?.scrollIntoView({ block: 'start' });
+  }
 
   function resetResult() {
     setSubmitted(false);
@@ -314,79 +319,83 @@ function CalculatorPage() {
 
   return (
     <>
-      <a className="skip-link" href="#calculator">К калькулятору</a>
+      <a className="skip-link" href="#calculator-main">К калькулятору</a>
       <header className="calc-header">
         <nav className="shell calc-nav" aria-label="Навигация">
           <a className="brand" href="../">Дорогой СММ</a>
-          {estimate && <a href={quoteUrl} target="_blank" rel="noopener noreferrer">Новый чек ↗</a>}
+          {showingQuote && <button type="button" onClick={returnToRate}>К ставке</button>}
         </nav>
       </header>
-      <main className="shell calc-main">
-        <div className="calc-hero">
-          <h1 className="display-heading">Сколько стоит твой час?</h1>
-          <p>Возьми оплату и часы по проектам за один месяц</p>
-        </div>
-
-        <form id="calculator" className="calc-form" onSubmit={showEstimate} noValidate>
-          <div className="calc-projects">
-            {projects.map(({ id, price, hours, tasks: projectTasks }, index) => {
-              const parsed = values[index];
-              return <fieldset className="calc-project" key={id}>
-                <legend>Проект {index + 1}</legend>
-                <div className="calc-facts">
-                  <AmountField id={'project-price-' + id} label="Оплата, ₽" value={price} placeholder="30 000"
-                    update={value => updateProject(id, 'price', value)}
-                    error={showErrors && parsed.price === null ? 'Укажи оплату от 0 ₽' : undefined} />
-                  <AmountField id={'project-hours-' + id} label="Часы работы" value={hours} placeholder="60"
-                    update={value => updateProject(id, 'hours', value)} decimal
-                    error={showErrors && (parsed.hours === null || parsed.hours <= 0 || parsed.hours > 744) ? 'Укажи от 0,01 до 744 ч' : undefined} />
-                </div>
-                <fieldset className="calc-current-tasks">
-                  <legend>Задачи на проекте · по желанию</legend>
-                  <div className="calc-chips">
-                    {commonTasks.map(task => <label key={task}><input type="checkbox" checked={projectTasks.includes(task)} onChange={event => {
-                      const checked = event.target.checked;
-                      setProjects(previous => previous.map(project => project.id === id ? {
-                        ...project, tasks: checked ? [...project.tasks, task] : project.tasks.filter(item => item !== task),
-                      } : project));
-                    }} /><span>{task}</span></label>)}
-                  </div>
-                </fieldset>
-                {projects.length > 1 && <button className="calc-remove" aria-label={`Убрать проект ${index + 1}`} type="button" onClick={() => {
-                  setProjects(previous => previous.filter(project => project.id !== id));
-                  resetResult();
-                }}>Убрать проект</button>}
-              </fieldset>;
-            })}
+      <main id="calculator-main" className={showingQuote ? 'shell calc-main calc-quote-page' : 'shell calc-main'} tabIndex={-1}>
+        <div hidden={showingQuote}>
+          <div className="calc-hero">
+            <h1 className="display-heading">Сколько стоит твой час?</h1>
+            <p>Возьми оплату и часы по проектам за один месяц</p>
           </div>
-          <button type="button" className="calc-add" onClick={addProject}><Plus size={18} aria-hidden="true" /> Добавить проект</button>
-          <p className="calc-hours-tip">Включи в часы переписку, созвоны и правки</p>
-          <button type="submit" className="button calc-submit">Посчитать мой час <ArrowDown size={18} aria-hidden="true" /></button>
-        </form>
 
-        {estimate && <>
-          <section id="estimate" className="calc-result" aria-labelledby="estimate-heading" ref={result} tabIndex={-1}>
-            <h2 id="estimate-heading">Сколько ты получаешь за час</h2>
-            <p className="calc-hourly-rate">{rateLabel(rate)}</p>
-            <p className="calc-result-note">{rubles(totalPrice)} за {format.format(totalHours)} ч · до налогов и расходов</p>
-            {values.length > 1 && <ul className="calc-project-breakdown" aria-label="Ставки по проектам">
-              {values.map((project, index) => <li key={project.id}><span>Проект {index + 1}</span><strong>{rateLabel((project.price ?? 0) / (project.hours ?? 1))}</strong></li>)}
-            </ul>}
-            <div className="calc-comparison">
-              <strong>{benchmarkText}</strong>
-              <p>Ориентир {rubles(hourlyBenchmark.low)}–{rubles(hourlyBenchmark.high)} в час по <a href={hourlyBenchmark.url} target="_blank" rel="noreferrer">{hourlyBenchmark.count} предложениям Workspace</a>, включая агентства</p>
+          <form id="calculator" className="calc-form" onSubmit={showEstimate} noValidate>
+            <div className="calc-projects">
+              {projects.map(({ id, price, hours, tasks: projectTasks }, index) => {
+                const parsed = values[index];
+                return <fieldset className="calc-project" key={id}>
+                  <legend>Проект {index + 1}</legend>
+                  <div className="calc-facts">
+                    <AmountField id={'project-price-' + id} label="Оплата, ₽" value={price} placeholder="30 000"
+                      update={value => updateProject(id, 'price', value)}
+                      error={showErrors && parsed.price === null ? 'Укажи оплату от 0 ₽' : undefined} />
+                    <AmountField id={'project-hours-' + id} label="Часы работы" value={hours} placeholder="60"
+                      update={value => updateProject(id, 'hours', value)} decimal
+                      error={showErrors && (parsed.hours === null || parsed.hours <= 0 || parsed.hours > 744) ? 'Укажи от 0,01 до 744 ч' : undefined} />
+                  </div>
+                  <fieldset className="calc-current-tasks">
+                    <legend>Задачи на проекте · по желанию</legend>
+                    <div className="calc-chips">
+                      {commonTasks.map(task => <label key={task}><input type="checkbox" checked={projectTasks.includes(task)} onChange={event => {
+                        const checked = event.target.checked;
+                        setProjects(previous => previous.map(project => project.id === id ? {
+                          ...project, tasks: checked ? [...project.tasks, task] : project.tasks.filter(item => item !== task),
+                        } : project));
+                      }} /><span>{task}</span></label>)}
+                    </div>
+                  </fieldset>
+                  {projects.length > 1 && <button className="calc-remove" aria-label={`Убрать проект ${index + 1}`} type="button" onClick={() => {
+                    setProjects(previous => previous.filter(project => project.id !== id));
+                    resetResult();
+                  }}>Убрать проект</button>}
+                </fieldset>;
+              })}
             </div>
-            <a className="button calc-accent-button calc-result-action" href={quoteUrl} target="_blank" rel="noopener noreferrer">Рассчитать новый чек <ArrowRight size={18} aria-hidden="true" /></a>
-            <p className="calc-new-tab">Откроется в новой вкладке</p>
-          </section>
+            <button type="button" className="calc-add" onClick={addProject}><Plus size={18} aria-hidden="true" /> Добавить проект</button>
+            <p className="calc-hours-tip">Включи в часы переписку, созвоны и правки</p>
+            <button type="submit" className="button calc-submit">Посчитать мой час <ArrowDown size={18} aria-hidden="true" /></button>
+          </form>
 
-        </>}
+          {estimate && (
+            <section id="estimate" className="calc-result" aria-labelledby="estimate-heading" ref={result} tabIndex={-1}>
+              <h2 id="estimate-heading">Сколько ты получаешь за час</h2>
+              <p className="calc-hourly-rate">{rateLabel(rate)}</p>
+              <p className="calc-result-note">{rubles(totalPrice)} за {format.format(totalHours)} ч · до налогов и расходов</p>
+              {values.length > 1 && <ul className="calc-project-breakdown" aria-label="Ставки по проектам">
+                {values.map((project, index) => <li key={project.id}><span>Проект {index + 1}</span><strong>{rateLabel((project.price ?? 0) / (project.hours ?? 1))}</strong></li>)}
+              </ul>}
+              <div className="calc-comparison">
+                <strong>{benchmarkText}</strong>
+                <p>Ориентир {rubles(hourlyBenchmark.low)}–{rubles(hourlyBenchmark.high)} в час по <a href={hourlyBenchmark.url} target="_blank" rel="noreferrer">{hourlyBenchmark.count} предложениям Workspace</a>, включая агентства</p>
+              </div>
+              <button type="button" className="button calc-accent-button calc-result-action" onClick={openQuote}>Рассчитать новый чек <ArrowRight size={18} aria-hidden="true" /></button>
+            </section>
+          )}
+        </div>
+        {quoteStarted && <div hidden={!showingQuote}>
+          <QuoteSteps rate={rate} projectTasks={currentTasks} heading={quoteHeading} />
+        </div>}
       </main>
-      <footer className="shell calc-footer"><a href="../">Дорогой СММ</a><a href="#calculator">К расчёту</a></footer>
+      <footer className="shell calc-footer">
+        <a href="../">Дорогой СММ</a>
+        {showingQuote ? <button type="button" onClick={returnToRate}>К ставке</button> : <a href="#calculator">К расчёту</a>}
+      </footer>
     </>
   );
 }
 
-const quoteRoot = document.getElementById('quote-root');
-if (quoteRoot) createRoot(quoteRoot).render(<QuotePage />);
-else createRoot(document.getElementById('root')!).render(<CalculatorPage />);
+createRoot(document.getElementById('root')!).render(<CalculatorPage />);
