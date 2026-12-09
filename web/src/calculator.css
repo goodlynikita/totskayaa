@@ -11,13 +11,6 @@
   border-block-end: 1px solid #44342d;
 }
 
-.hour-header .hour-shell {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
 .hour-brand {
   display: inline-flex;
   align-items: center;
@@ -30,16 +23,6 @@
 
 .hour-brand:hover {
   color: #ffcfb0;
-}
-
-.hour-return {
-  min-height: 44px;
-  color: var(--sand);
-  font-size: .875rem;
-  font-weight: 800;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-  cursor: pointer;
 }
 
 .hour-main {
@@ -229,40 +212,38 @@
   margin-block-start: 13px;
 }
 
-.hour-progress {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-  max-width: 440px;
-  margin: 0 0 12px;
-  padding: 0;
-  list-style: none;
+.hour-followup {
+  margin-block-start: clamp(26px, 5vw, 62px);
+  padding-block-start: clamp(18px, 3.5vw, 35px);
+  border-block-start: 1px solid #5d4437;
 }
 
-.hour-progress li {
-  border-block-end: 1px solid #6e5143;
-  color: #dbc2b2;
+.hour-section-heading {
+  margin-block-end: clamp(14px, 2.6vw, 25px);
 }
 
-.hour-progress :is(span, button) {
-  display: grid;
-  width: 100%;
-  min-height: 44px;
-  place-items: center;
-  font-size: .875rem;
-  font-weight: 750;
+.hour-heading h1, .hour-section-heading h2 {
+  scroll-margin-block-start: 16px;
 }
 
-.hour-progress button {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
+.hour-section-heading h2 {
+  margin: 0;
+  color: var(--cream);
+  font-size: clamp(1.55rem, 4.8vw, 3.05rem);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -.035em;
+  text-wrap: balance;
 }
 
-.hour-progress li[aria-current] {
-  border-color: #ffd1b2;
-  color: #ffd1b2;
+.hour-section-heading p {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: .925rem;
+  line-height: 1.45;
 }
+
+.hour-project .hour-fields { align-content: center; }
 
 .hour-project-result label {
   display: block;
@@ -290,6 +271,11 @@
 .hour-project-result .hour-error {
   margin-block-start: 5px;
   color: #ffc4b3;
+}
+
+.hour-result .hour-price-change {
+  color: #ffd1b2;
+  font-weight: 800;
 }
 
 .hour-script {
@@ -322,12 +308,41 @@
   color: #fff6ea;
 }
 
-.hour-script-text {
-  margin: 13px 0;
-  padding: 12px 14px;
-  border: 1px solid #c8aa95;
+.hour-dialogue {
+  display: grid;
+  gap: 9px;
+  margin-block: 14px;
+}
+
+.hour-client-message, .hour-reply {
+  padding: 10px 14px;
   border-radius: 13px;
+}
+
+.hour-client-message {
+  max-width: min(100%, 48ch);
+  justify-self: start;
+  background: #f0e4d9;
+}
+
+.hour-reply {
+  max-width: min(calc(100% - 11px), 62ch);
+  justify-self: end;
+  border: 1px solid #c8aa95;
   background: #fffdfa;
+}
+
+.hour-dialogue span {
+  display: block;
+  margin-bottom: 2px;
+  color: #69503f;
+  font-size: .875rem;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.hour-dialogue p {
+  margin: 0;
   font-size: .975rem;
   line-height: 1.5;
   overflow-wrap: anywhere;
@@ -423,18 +438,22 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
-  .hour-script-text {
-    padding: 16px 18px;
-  }
 }
 
 @media (max-width: 639px) {
-  .hour-main:has(.hour-progress) {
-    padding-block-start: 13px;
-  }
-
   .hour-actions .hour-primary {
     width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hour-followup:not([hidden]) {
+    animation: hour-reveal .3s ease-out both;
+  }
+
+  @keyframes hour-reveal {
+    from { opacity: .45; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
   }
 }
 

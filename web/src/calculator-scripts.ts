@@ -1,17 +1,17 @@
 export const scriptSituations = [
-  ['call', 'На созвоне'],
-  ['new', 'Новому'],
-  ['current', 'Текущему'],
-  ['budget', 'Если дорого'],
+  { id: 'call', label: 'Созвон', prompt: 'Сколько будет стоить работа?' },
+  { id: 'new', label: 'Новому', prompt: 'Можете прислать предложение?' },
+  { id: 'current', label: 'Текущему', prompt: 'На каких условиях работаем дальше?' },
+  { id: 'budget', label: 'Если дорого', prompt: 'Для нас это дороговато' },
 ] as const;
 
-export type Situation = (typeof scriptSituations)[number][0];
+export type Situation = (typeof scriptSituations)[number]['id'];
 
 export function getClientScript(situation: Situation, price: string) {
   switch (situation) {
     case 'call':
-      return 'Давайте сверим, что для вас важнее всего на старте. За объём, который мы обсудили, цена ' + price +
-        '. Если вам подходит, договоримся, с чего начнём и когда покажу первую работу.';
+      return 'За объём, который мы обсудили, я беру ' + price +
+        '. Давайте решим, что для вас важнее на старте. Тогда я смогу сказать, когда покажу первую работу.';
     case 'new':
       return 'Здравствуйте! Спасибо за разговор. За работу, которую мы обсудили, цена ' + price +
         '. Если вам подходит, я пришлю короткое предложение с перечнем задач и сроками. Удобно согласовать его здесь?';
