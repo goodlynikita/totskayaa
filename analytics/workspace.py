@@ -4,6 +4,7 @@ import json
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
+from commerce import queue_notice
 from ledger import Conflict, Ledger, field, identifier, occurred_at, utc
 
 MOSCOW = ZoneInfo('Europe/Moscow')
@@ -75,6 +76,7 @@ def update_review(ledger, data):
         received = current['materials_received_at']
         if not received and status == 'materials_received':
             received = now
+            queue_notice(db, order_id, 'materials_notice', now)
         db.execute("""
             INSERT INTO reviews(order_id,status,assignee,materials_received_at,support_started_at,support_due_at,updated_at)
             VALUES(?,?,?,?,?,?,?)

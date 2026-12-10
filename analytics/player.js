@@ -11,7 +11,7 @@ let sample = null;
 let requests = Promise.resolve();
 
 async function post(path, body, keepalive = false) {
-  const response = await fetch(path, {
+  const response = await fetch(apiURL(path), {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body), keepalive
   });
@@ -102,7 +102,7 @@ post('/api/session', { init_data: app?.initData ?? '' }).then(result => {
       video.currentTime = Math.min(result.position_ms / 1000, video.duration);
     }
   }, { once: true });
-  video.src = result.media_url;
+  video.src = apiURL(result.media_url);
   display(result);
 }).catch(error => {
   status.textContent = error.message === '403' && app?.initData

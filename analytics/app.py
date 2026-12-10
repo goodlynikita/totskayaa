@@ -2,13 +2,16 @@ import json
 import os
 import re
 import hmac
+import sqlite3
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 from commerce import create_order, record_access, register_receipt
 from ledger import Conflict, Ledger
+from prodamus import receive as receive_prodamus
 from reports import crm_rows, csv_rows
+from telegram_delivery import DeliveryUnknown, Telegram, TelegramRejected, confirm_access
 from watch import Watch, telegram_identity
 from workspace import update_review, workspace_report
 
@@ -16,14 +19,18 @@ from workspace import update_review, workspace_report
 ROOT = Path(__file__).resolve().parent
 ASSETS = {"/": ("index.html", "text/html; charset=utf-8"),
           "/player.js": ("player.js", "text/javascript; charset=utf-8"),
+          "/api-config.js": ("api-config.js", "text/javascript; charset=utf-8"),
           "/crm": ("crm.html", "text/html; charset=utf-8"),
           "/crm.js": ("crm.js", "text/javascript; charset=utf-8"),
           "/style.css": ("style.css", "text/css; charset=utf-8")}
 CSP = "default-src 'self'; script-src 'self' https://telegram.org; media-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
+CROSS_ORIGIN_ROUTES = {'/api/session', '/api/watch', '/api/crm/watch', '/api/crm/watch.csv',
+                       '/api/crm/report', '/api/crm/review'}
 
 
 def make_handler(store, bot_token, media_path, *, preview=False, crm_token='', bothelp_token='',
-                 funnel_id='', title='Урок', receipt_token='', access_token='', crm_write_token=''):
+                 funnel_id='', title='Урок', receipt_token='', access_token='', crm_write_token='',
+                 prodamus_secret='', telegram_client=None, access_channel_id='', pages_origin=''):
     media_route = f'/media/{store.lesson}/lesson.mp4'
 
     def bothelp_event(data, issuance_only=False):
@@ -50,6 +57,10 @@ def make_handler(store, bot_token, media_path, *, preview=False, crm_token='', b
         '/api/access/result': (access_token, lambda data: record_access(store.ledger, data)),
         '/api/crm/review': (crm_write_token, lambda data: update_review(store.ledger, data)),
     }
+    if telegram_client is not None and access_channel_id:
+        writes['/api/access/telegram'] = (
+            access_token, lambda data: confirm_access(store.ledger, telegram_client, access_channel_id, data),
+        )
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *_):
@@ -63,6 +74,9 @@ def make_handler(store, bot_token, media_path, *, preview=False, crm_token='', b
             self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header("Referrer-Policy", "no-referrer")
             self.send_header("Cache-Control", "no-store")
+            if self.cors_allowed():
+                self.send_header("Access-Control-Allow-Origin", pages_origin)
+                self.send_header("Vary", "Origin")
             for key, value in extra.items():
                 self.send_header(key.replace("_", "-"), str(value))
             self.end_headers()
@@ -75,6 +89,30 @@ def make_handler(store, bot_token, media_path, *, preview=False, crm_token='', b
         def authorized(self, token):
             header = self.headers.get('Authorization', '').encode('utf-8')
             return bool(token) and hmac.compare_digest(header, f'Bearer {token}'.encode())
+
+        def cors_allowed(self):
+            path = urlsplit(self.path).path
+            return (bool(pages_origin) and self.headers.get('Origin') == pages_origin
+                    and (path in CROSS_ORIGIN_ROUTES or path == media_route))
+
+        def do_OPTIONS(self):
+            if not self.cors_allowed():
+                return self.headers_for(403, 'text/plain', 0)
+            self.headers_for(204, 'text/plain', 0, Access_Control_Allow_Methods='GET, POST, HEAD, OPTIONS',
+                             Access_Control_Allow_Headers='Authorization, Content-Type, Range')
+
+        def signed_receipt(self):
+            if not prodamus_secret:
+                return self.json_reply(404, {'error': 'Not found'})
+            size = int(self.headers.get('Content-Length', '0'))
+            if not 0 < size <= 24000:
+                raise ValueError('Invalid payment payload size')
+            result = receive_prodamus(store.ledger, self.rfile.read(size), self.headers.get_content_type(),
+                                      self.headers.get('Sign'), prodamus_secret)
+            if result.get('reason') == 'unknown_order':
+                return self.json_reply(409, {'error': 'Order is not registered yet'})
+            self.headers_for(200, 'text/plain; charset=utf-8', 7)
+            self.wfile.write(b'success')
 
         def signed_session(self, data):
             if preview:
@@ -90,6 +128,8 @@ def make_handler(store, bot_token, media_path, *, preview=False, crm_token='', b
 
         def do_POST(self):
             try:
+                if self.path == '/api/payment/prodamus':
+                    return self.signed_receipt()
                 write = writes.get(self.path)
                 if write and not self.authorized(write[0]):
                     return self.json_reply(401, {'error': 'Unauthorized source'})
@@ -115,7 +155,11 @@ def make_handler(store, bot_token, media_path, *, preview=False, crm_token='', b
                 self.json_reply(409, {"error": "Contact or delivery conflict"})
             except LookupError:
                 self.json_reply(401, {"error": "Playback session expired"})
-            except (ValueError, TypeError):
+            except (TelegramRejected, DeliveryUnknown):
+                self.json_reply(503, {'error': 'Telegram temporarily unavailable'})
+            except sqlite3.OperationalError:
+                self.json_reply(503, {'error': 'Event storage temporarily unavailable'})
+            except (ValueError, TypeError, RecursionError, ArithmeticError):
                 self.json_reply(400, {"error": "Invalid or expired request"})
 
         def send_media(self, head_only):
@@ -224,6 +268,20 @@ def main():
     receipt_token = os.getenv('PAYMENT_RELAY_TOKEN', '')
     access_token = os.getenv('ACCESS_RELAY_TOKEN', '')
     crm_write_token = os.getenv('CRM_WRITE_TOKEN', '')
+    live_prodamus = os.getenv('PRODAMUS_SECRET', '')
+    test_prodamus = os.getenv('PRODAMUS_TEST_SECRET', '')
+    if live_prodamus and live_prodamus == test_prodamus:
+        raise SystemExit('Use independent Prodamus secrets for test and live')
+    prodamus_secret = test_prodamus if mode == 'test' else live_prodamus
+    pages_origin = os.getenv('PAGES_ORIGIN', '').rstrip('/')
+    if pages_origin and not re.fullmatch(r'https://[a-zA-Z0-9.-]+(?::[0-9]+)?', pages_origin):
+        raise SystemExit('PAGES_ORIGIN must be an HTTPS origin')
+    channel_key = 'TELEGRAM_TEST_ACCESS_CHANNEL_ID' if mode == 'test' else 'TELEGRAM_ACCESS_CHANNEL_ID'
+    access_channel_id = os.getenv(channel_key, '')
+    if mode == 'test' and access_channel_id and access_channel_id == os.getenv('TELEGRAM_ACCESS_CHANNEL_ID'):
+        raise SystemExit('Use a separate channel for tests')
+    if access_channel_id and (not access_token or preview or not re.fullmatch(r'-[1-9][0-9]+', access_channel_id)):
+        raise SystemExit('Configure the correct Telegram channel and an independent access relay secret')
     service_tokens = [secret for secret in (crm_token, bothelp_token, receipt_token, access_token, crm_write_token) if secret]
     if any(len(secret) < 32 for secret in service_tokens) or len(set(service_tokens)) != len(service_tokens):
         raise SystemExit('Set independent server secrets with at least 32 characters')
@@ -237,7 +295,9 @@ def main():
     server = ThreadingHTTPServer(('127.0.0.1', int(os.getenv('PORT', '8000'))), make_handler(
         store, token, media, preview=preview, crm_token=crm_token, bothelp_token=bothelp_token,
         funnel_id=funnel_id, title=os.getenv('LESSON_TITLE', 'Урок'), receipt_token=receipt_token,
-        access_token=access_token, crm_write_token=crm_write_token))
+        access_token=access_token, crm_write_token=crm_write_token, prodamus_secret=prodamus_secret,
+        telegram_client=Telegram(token) if access_channel_id else None,
+        access_channel_id=access_channel_id, pages_origin=pages_origin))
     server.serve_forever()
 
 

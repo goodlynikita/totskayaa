@@ -178,7 +178,7 @@ class Tests(unittest.TestCase):
         server = ThreadingHTTPServer(('127.0.0.1', 0), make_handler(
             self.watch, 'fixture-token', file, bothelp_token='issue-secret',
             funnel_id='fixture-funnel', crm_token='crm-secret', receipt_token='relay-secret',
-            crm_write_token='operator-secret'))
+            crm_write_token='operator-secret', pages_origin='https://pages.example.test'))
         self.addCleanup(server.server_close)
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
@@ -197,6 +197,13 @@ class Tests(unittest.TestCase):
         issuance_path = '/api/bothelp/issuance'
         session_path = '/api/session'
         init = {'init_data': signed_init_data(time.time())}
+        origin = 'https://pages.example.test'
+        status, headers, _ = request('OPTIONS', session_path, Origin=origin)
+        self.assertEqual((status, headers['Access-Control-Allow-Origin']), (204, origin))
+        self.assertEqual(request('OPTIONS', session_path, Origin='https://other.example.test')[0], 403)
+        self.assertEqual(request('OPTIONS', issuance_path, Origin=origin)[0], 403)
+        status, headers, _ = request('GET', '/api/crm/watch', Origin=origin)
+        self.assertEqual((status, headers['Access-Control-Allow-Origin']), (401, origin))
         self.assertEqual(request('GET', '/api/crm/watch')[0], 401)
         report_path = '/api/crm/report?section=overview&from=2026-01-01&through=2026-01-02'
         self.assertEqual(request('GET', report_path)[0], 401)
@@ -213,8 +220,9 @@ class Tests(unittest.TestCase):
         bare_path = path.partition('?')[0]
         self.assertEqual(request('GET', bare_path)[0], 401)
         self.assertEqual(request('GET', bare_path + '?ticket=' + session['session'])[0], 401)
-        code, headers, data = request('GET', path, Range='bytes=3-6')
+        code, headers, data = request('GET', path, Range='bytes=3-6', Origin=origin)
         self.assertEqual((code, headers['Content-Range'], data), (206, 'bytes 3-6/10', b'3456'))
+        self.assertEqual(headers['Access-Control-Allow-Origin'], origin)
         self.assertEqual(request('GET', path, Range='bytes=11-')[0], 416)
         status, _, body = request('POST', '/api/watch', {
             'session': session['session'], 'seq': 1, 'start_ms': 0, 'end_ms': 100})

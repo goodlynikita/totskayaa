@@ -9,7 +9,7 @@ const seconds = new Intl.NumberFormat('ru', { maximumFractionDigits: 1 });
 const formatTime = value => seconds.format(value) + ' с';
 
 async function request(suffix = '') {
-  const response = await fetch('/api/crm/watch' + suffix + '?' + new URLSearchParams({ q: search.value }), {
+  const response = await fetch(apiURL('/api/crm/watch' + suffix + '?' + new URLSearchParams({ q: search.value })), {
     headers: { Authorization: 'Bearer ' + token },
     cache: 'no-store'
   });
@@ -122,7 +122,7 @@ async function loadSection() {
   head.replaceChildren();
   body.replaceChildren();
   try {
-    const response = await fetch('/api/crm/report?' + query, { headers: { Authorization: 'Bearer ' + token } });
+    const response = await fetch(apiURL('/api/crm/report?' + query), { headers: { Authorization: 'Bearer ' + token } });
     if (!response.ok) throw new Error(response.status === 401 ? 'Проверьте ключ CRM' : 'Проверьте период отчёта');
     const { mode, rows } = await response.json();
     if (sequence !== loadSequence) return;
@@ -158,7 +158,7 @@ byId('review-form').addEventListener('submit', async event => {
   event.preventDefault();
   const writeKey = byId('review-write-key');
   try {
-    const response = await fetch('/api/crm/review', {
+    const response = await fetch(apiURL('/api/crm/review'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + writeKey.value },
       body: JSON.stringify({

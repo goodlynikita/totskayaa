@@ -7,6 +7,13 @@ REFUND = 'payment_refunded'
 FAILURE = 'payment_failed'
 
 
+def queue_notice(db, order_id, kind, when):
+    db.execute(
+        'INSERT OR IGNORE INTO integration_jobs(job_id,order_id,kind,updated_at) VALUES(?,?,?,?)',
+        (f'{kind}:{order_id}', order_id, kind, when),
+    )
+
+
 def required_id(data, name):
     value = identifier(data.get(name))
     if value is None:
@@ -89,6 +96,7 @@ def register_receipt(ledger, data):
                        (order['contact_id'], order_id))
             db.execute("INSERT INTO access(access_id,order_id,contact_id,tariff,status,updated_at) VALUES(?,?,?,?,?,?)",
                        (order_id, order_id, order['contact_id'], order['tariff'], 'pending', when))
+            queue_notice(db, order_id, 'payment_notice', when)
         elif kind == REFUND:
             refunded = order['refunded_minor'] + amount
             if not order['paid_at'] or refunded > order['amount_minor']:
@@ -111,19 +119,33 @@ def record_access(ledger, data):
     if kind == 'access_failed' and not error:
         raise ValueError('An access failure needs an error code')
     with ledger.transaction() as db:
-        row = db.execute("""
-            SELECT a.*,o.lm,o.content_id FROM access a JOIN orders o USING(order_id)
-            WHERE a.order_id=? AND o.paid_at IS NOT NULL AND o.refunded_minor<o.amount_minor
-        """, (order_id,)).fetchone()
-        if not row:
-            raise LookupError('No active entitlement')
-        status = 'granted' if kind == 'access_granted' else 'failed'
-        if row['status'] == 'granted' and status == 'failed':
+        row = paid_entitlement(db, order_id)
+        return save_access(ledger, db, row, kind, key, when, error)
+
+
+def paid_entitlement(db, order_id):
+    row = db.execute("""
+        SELECT a.*,o.lm,o.content_id,c.telegram_user_id,c.cuser_id
+        FROM access a JOIN orders o USING(order_id) JOIN contacts c ON c.contact_id=a.contact_id
+        WHERE a.order_id=? AND o.paid_at IS NOT NULL AND o.refunded_minor<o.amount_minor
+    """, (order_id,)).fetchone()
+    if not row:
+        raise LookupError('No active entitlement')
+    return row
+
+
+def save_access(ledger, db, row, kind, key, when, error=None):
+    status = 'granted' if kind == 'access_granted' else 'failed'
+    if row['status'] == 'granted':
+        if status == 'failed':
             raise Conflict('Access was already granted')
-        inserted = ledger.event(db, 'access', kind, key, order_id=order_id, event_at=when,
-                                contact_id=row['contact_id'], lm=row['lm'], content_id=row['content_id'],
-                                payload={'error': error})
-        if inserted:
-            db.execute('UPDATE access SET status=?,updated_at=?,error=? WHERE order_id=?',
-                       (status, when, error, order_id))
-        return {'inserted': inserted, 'status': status}
+        return {'inserted': False, 'status': status}
+    order_id = row['order_id']
+    inserted = ledger.event(db, 'access', kind, key, order_id=order_id, event_at=when,
+                            contact_id=row['contact_id'], lm=row['lm'], content_id=row['content_id'],
+                            payload={'error': error})
+    if inserted:
+        db.execute('UPDATE access SET status=?,updated_at=?,error=? WHERE order_id=?',
+                   (status, when, error, order_id))
+        queue_notice(db, order_id, kind + '_notice', when)
+    return {'inserted': inserted, 'status': status}
