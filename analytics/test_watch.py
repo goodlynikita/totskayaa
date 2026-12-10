@@ -12,6 +12,7 @@ from unittest.mock import Mock
 
 from app import make_handler
 from bothelp import BotHelp, deliver
+from commerce import create_order, record_access, register_receipt
 from crm import SHEET_EVENT_COLUMNS, Sheets, sync
 from ledger import Conflict, Ledger
 from reports import WATCH_COLUMNS
@@ -120,9 +121,47 @@ class Tests(unittest.TestCase):
         self.assertEqual(watch.append.call_count, 1)
         self.assertEqual(watch.update.call_count, 1)
 
+    def test_sheets_include_order_payment_and_access_once(self):
+        self.issue()
+        order = {
+            **self.issuance, 'order_id': 'fixture-order', 'idempotency_key': 'order-created',
+            'tariff': 'review', 'source': 'reels', 'content_id': 'fixture-video',
+        }
+        create_order(self.ledger, order)
+        receipt = {
+            'order_id': 'fixture-order', 'provider_order_id': 'fixture-receipt',
+            'idempotency_key': 'receipt-notification', 'event_name': 'payment_success',
+            'amount_minor': 699000, 'currency': 'RUB',
+        }
+        register_receipt(self.ledger, receipt)
+        register_receipt(self.ledger, receipt)
+        access = {'order_id': 'fixture-order', 'idempotency_key': 'confirmed-access',
+                  'event_name': 'access_granted'}
+        record_access(self.ledger, access)
+        record_access(self.ledger, access)
+        events = self.sheet_fixture(SHEET_EVENT_COLUMNS)
+        watch = self.sheet_fixture(WATCH_COLUMNS)
+
+        self.assertEqual(sync(self.ledger, events, watch, 'LM02'), (4, 0))
+        self.assertEqual(sync(self.ledger, events, watch, 'LM02'), (0, 0))
+        by_kind = {
+            row['event_name']: row for _, values in events.existing_rows().values()
+            for row in [dict(zip(SHEET_EVENT_COLUMNS, values))]
+        }
+        self.assertEqual(set(by_kind), {'lm_issued', 'order_created', 'payment_success', 'access_granted'})
+        self.assertEqual(by_kind['payment_success']['amount_minor'], 699000)
+        self.assertEqual(by_kind['payment_success']['provider_order_id'], 'fixture-receipt')
+        self.assertEqual(by_kind['access_granted']['access_status'], 'granted')
+        self.assertEqual({row['mode'] for row in by_kind.values()}, {'test'})
+
+        second_destination = self.sheet_fixture(SHEET_EVENT_COLUMNS)
+        second_destination.destination_key = 'fixture:replacement'
+        self.assertEqual(sync(self.ledger, second_destination, watch, 'LM02'), (4, 0))
+
     @staticmethod
     def sheet_fixture(columns):
         sheet = Mock(spec=Sheets)
+        sheet.destination_key = 'fixture:' + columns[0]
         rows = {}
         sheet.row_values.side_effect = lambda row: [row[key] if row.get(key) is not None else '' for key in columns]
         sheet.existing_rows.side_effect = lambda **kwargs: rows.copy()

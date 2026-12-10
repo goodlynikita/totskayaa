@@ -12,9 +12,16 @@ from reports import WATCH_COLUMNS, crm_rows
 EVENT_DETAIL_COLUMNS = (
     'lesson_id', 'watched_seconds', 'total_seconds', 'duration_seconds',
     'checkpoint_percent', 'completion_percent',
+    'source', 'tariff', 'amount_minor', 'currency', 'provider_order_id',
+    'access_status', 'access_error',
 )
 SHEET_EVENT_COLUMNS = EVENT_COLUMNS + EVENT_DETAIL_COLUMNS
-SHEET_EVENTS = ('lm_issued', 'lm_reissued', 'video_opened', 'video_started', 'video_checkpoint', 'video_completed')
+VIDEO_EVENTS = ('video_opened', 'video_started', 'video_checkpoint', 'video_completed')
+SHEET_EVENTS = (
+    'lm_issued', 'lm_reissued', *VIDEO_EVENTS,
+    'order_created', 'payment_success', 'payment_failed', 'payment_refunded',
+    'access_granted', 'access_failed',
+)
 
 
 def column_name(length):
@@ -25,18 +32,25 @@ def column_name(length):
 def serialize_event(row):
     details = json.loads(row['payload'])
     values = dict(row)
-    values['lesson_id'] = details.get('lesson_id', row['lm'])
+    if row['event_name'] in VIDEO_EVENTS or row['event_name'] in ('lm_issued', 'lm_reissued'):
+        values['lesson_id'] = details.get('lesson_id', row['lm'])
     for key in ('watched', 'total', 'duration'):
         if key + '_ms' in details:
             values[key + '_seconds'] = details[key + '_ms'] / 1000
     values['checkpoint_percent'] = details.get('percent')
     values['completion_percent'] = details.get('threshold_percent')
+    for key in ('source', 'tariff', 'amount_minor', 'currency', 'provider_order_id'):
+        values[key] = details.get(key)
+    if row['event_name'] in ('access_granted', 'access_failed'):
+        values['access_status'] = row['event_name'].removeprefix('access_')
+        values['access_error'] = details.get('error')
     return values
 
 
 class Sheets:
     def __init__(self, http, spreadsheet, tab, columns):
         self.http = http
+        self.destination_key = f'{spreadsheet}:{tab}'
         self.root = "https://sheets.googleapis.com/v4/spreadsheets/" + quote(spreadsheet, safe="") + "/values/"
         self.tab = "'" + tab.replace("'", "''") + "'"
         self.columns = tuple(columns)
@@ -79,12 +93,14 @@ class Sheets:
 
 
 def deliver_events(ledger, target, lesson):
+    destination = target.destination_key
     with ledger.transaction(write=False) as db:
         placeholders = ','.join('?' for _ in SHEET_EVENTS)
         pending = db.execute(
             f'SELECT e.* FROM events e WHERE lm=? AND event_name IN ({placeholders}) '
-            'AND NOT EXISTS(SELECT 1 FROM sheet_state s WHERE s.event_id=e.event_id) ORDER BY rowid LIMIT 100',
-            (lesson, *SHEET_EVENTS)
+            'AND NOT EXISTS(SELECT 1 FROM sheet_delivery s WHERE s.event_id=e.event_id '
+            'AND s.destination=?) ORDER BY rowid LIMIT 100',
+            (lesson, *SHEET_EVENTS, destination)
         ).fetchall()
     if not pending:
         return 0
@@ -93,8 +109,8 @@ def deliver_events(ledger, target, lesson):
     if rows:
         target.append(rows)
     with ledger.transaction() as db:
-        db.executemany('INSERT OR IGNORE INTO sheet_state VALUES(?,?)',
-                       [(row['event_id'], utc()) for row in pending])
+        db.executemany('INSERT OR IGNORE INTO sheet_delivery(destination,event_id,delivered_at) VALUES(?,?,?)',
+                       [(destination, row['event_id'], utc()) for row in pending])
     return len(pending)
 
 
@@ -133,13 +149,12 @@ def main():
     database = Path(os.environ['WATCH_DB']).resolve(strict=True)
     sheet_id_key = 'CRM_TEST_SPREADSHEET_ID' if mode == 'test' else 'CRM_SPREADSHEET_ID'
     spreadsheet = os.environ[sheet_id_key]
-    if mode == 'test' and spreadsheet == os.getenv('CRM_SPREADSHEET_ID'):
-        raise SystemExit('Use a separate spreadsheet for test data')
+    tabs = ('TEST_EVENTS', 'TEST_WATCH') if mode == 'test' else ('EVENTS', 'WATCH')
     auth = Credentials.from_service_account_file(os.environ['GOOGLE_APPLICATION_CREDENTIALS'],
                                                   scopes=['https://www.googleapis.com/auth/spreadsheets'])
     with AuthorizedSession(auth) as session:
-        event_sheet = Sheets(session, spreadsheet, 'EVENTS', SHEET_EVENT_COLUMNS)
-        watch_sheet = Sheets(session, spreadsheet, 'WATCH', WATCH_COLUMNS)
+        event_sheet = Sheets(session, spreadsheet, tabs[0], SHEET_EVENT_COLUMNS)
+        watch_sheet = Sheets(session, spreadsheet, tabs[1], WATCH_COLUMNS)
         events, views = sync(Ledger(database, mode), event_sheet, watch_sheet, os.environ['LESSON_ID'])
         print('Events acknowledged:', events, '| Watch rows updated:', views)
 
