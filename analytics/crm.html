@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CRM · Просмотры урока</title>
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/crm.js"></script>
+</head>
+<body>
+  <main class="crm">
+    <h1>Просмотры урока</h1>
+    <form id="access">
+      <label for="crm-key">Ключ CRM</label>
+      <input id="crm-key" type="password" required autocomplete="current-password">
+      <button>Открыть</button>
+    </form>
+    <section id="results" hidden>
+      <p id="context"></p>
+      <div class="filters">
+        <label for="search">Контакт или CUser ID</label>
+        <input id="search" type="search" maxlength="120">
+        <button id="filter" type="button">Найти</button>
+        <button id="download" type="button">Скачать CSV</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Контакт</th><th>Открытия</th><th>Сессии</th><th>Уникальный просмотр</th><th>Общее время</th><th>Позиция</th><th>Досмотр</th></tr></thead>
+          <tbody id="viewers"></tbody>
+        </table>
+      </div>
+    </section>
+    <p id="crm-status" role="status"></p>
+  </main>
+</body>
+</html>

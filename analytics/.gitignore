@@ -1,0 +1,7 @@
+.env
+*.sqlite3*
+*.lock
+*.mp4
+*.pem
+*.key
+__pycache__/
