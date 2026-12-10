@@ -138,7 +138,8 @@ class Tests(unittest.TestCase):
         file.write_bytes(b'0123456789')
         server = ThreadingHTTPServer(('127.0.0.1', 0), make_handler(
             self.watch, 'fixture-token', file, bothelp_token='issue-secret',
-            funnel_id='fixture-funnel', crm_token='crm-secret'))
+            funnel_id='fixture-funnel', crm_token='crm-secret', receipt_token='relay-secret',
+            crm_write_token='operator-secret'))
         self.addCleanup(server.server_close)
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
@@ -158,6 +159,11 @@ class Tests(unittest.TestCase):
         session_path = '/api/session'
         init = {'init_data': signed_init_data(time.time())}
         self.assertEqual(request('GET', '/api/crm/watch')[0], 401)
+        report_path = '/api/crm/report?section=overview&from=2026-01-01&through=2026-01-02'
+        self.assertEqual(request('GET', report_path)[0], 401)
+        self.assertEqual(request('GET', report_path, Authorization='Bearer crm-secret')[0], 200)
+        self.assertEqual(request('POST', '/api/payment/receipt', {}, Authorization='Bearer issue-secret')[0], 401)
+        self.assertEqual(request('POST', '/api/crm/review', {}, Authorization='Bearer crm-secret')[0], 401)
         self.assertEqual(request('POST', session_path, init)[0], 403)
         self.assertEqual(request('POST', issuance_path, self.issuance)[0], 401)
         self.assertEqual(request('POST', issuance_path, self.issuance, Authorization='Bearer issue-secret')[0], 200)

@@ -6,9 +6,11 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
+from commerce import create_order, record_access, register_receipt
 from ledger import Conflict, Ledger
 from reports import crm_rows, csv_rows
 from watch import Watch, telegram_identity
+from workspace import update_review, workspace_report
 
 
 ROOT = Path(__file__).resolve().parent
@@ -21,8 +23,33 @@ CSP = "default-src 'self'; script-src 'self' https://telegram.org; media-src 'se
 
 
 def make_handler(store, bot_token, media_path, *, preview=False, crm_token='', bothelp_token='',
-                 funnel_id='', title='Урок'):
+                 funnel_id='', title='Урок', receipt_token='', access_token='', crm_write_token=''):
     media_route = f'/media/{store.lesson}/lesson.mp4'
+
+    def bothelp_event(data, issuance_only=False):
+        if data.get('funnel_id') != funnel_id or data.get('lm') != store.lesson:
+            raise PermissionError('Unexpected funnel')
+        if issuance_only and data.get('event_name') not in {'lm_issued', 'lm_reissued'}:
+            raise ValueError('Expected an issuance event')
+        if not all(data.get(k) for k in ('telegram_user_id', 'cuser_id')):
+            raise ValueError('Missing provider IDs')
+        return store.ledger.from_bothelp(data)
+
+    def bothelp_order(data):
+        if data.get('funnel_id') != funnel_id or data.get('lm') != store.lesson:
+            raise PermissionError('Unexpected funnel')
+        if not all(data.get(k) for k in ('telegram_user_id', 'cuser_id')):
+            raise ValueError('Missing provider IDs')
+        return create_order(store.ledger, data)
+
+    writes = {
+        '/api/bothelp/order': (bothelp_token, bothelp_order),
+        '/api/bothelp/issuance': (bothelp_token, lambda data: bothelp_event(data, issuance_only=True)),
+        '/api/bothelp/event': (bothelp_token, bothelp_event),
+        '/api/payment/receipt': (receipt_token, lambda data: register_receipt(store.ledger, data)),
+        '/api/access/result': (access_token, lambda data: record_access(store.ledger, data)),
+        '/api/crm/review': (crm_write_token, lambda data: update_review(store.ledger, data)),
+    }
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *_):
@@ -63,7 +90,8 @@ def make_handler(store, bot_token, media_path, *, preview=False, crm_token='', b
 
         def do_POST(self):
             try:
-                if self.path == '/api/bothelp/issuance' and not self.authorized(bothelp_token):
+                write = writes.get(self.path)
+                if write and not self.authorized(write[0]):
                     return self.json_reply(401, {'error': 'Unauthorized source'})
                 content_length = int(self.headers.get("Content-Length", "0"))
                 if not 0 < content_length <= 10000 or self.headers.get_content_type() != "application/json":
@@ -76,14 +104,8 @@ def make_handler(store, bot_token, media_path, *, preview=False, crm_token='', b
                 elif self.path == "/api/watch":
                     result = store.report(data.get("session"), data.get("seq"),
                                           data.get("start_ms"), data.get("end_ms"))
-                elif self.path == '/api/bothelp/issuance':
-                    if data.get('funnel_id') != funnel_id or data.get('lm') != store.lesson:
-                        raise PermissionError('Unexpected funnel')
-                    if data.get('event_name') not in {'lm_issued', 'lm_reissued'}:
-                        raise ValueError('Expected an issuance event')
-                    if not all(data.get(k) for k in ('telegram_user_id', 'cuser_id')):
-                        raise ValueError('Missing provider IDs')
-                    result = store.ledger.from_bothelp(data)
+                elif write:
+                    result = write[1](data)
                 else:
                     return self.json_reply(404, {"error": "Not found"})
                 self.json_reply(200, result)
@@ -139,6 +161,21 @@ def make_handler(store, bot_token, media_path, *, preview=False, crm_token='', b
                 if not store.permits_media(token):
                     return self.headers_for(401, "text/plain", 0)
                 return self.send_media(head_only)
+            if path == '/api/crm/report':
+                if not self.authorized(crm_token):
+                    return self.headers_for(401, 'text/plain', 0)
+                if head_only:
+                    return self.headers_for(405, 'text/plain', 0)
+                query = parse_qs(request.query)
+                try:
+                    section = query.get('section', ['overview'])[0]
+                    first_date = query.get('from', [''])[0]
+                    last_date = query.get('through', [''])[0]
+                    with store.ledger.transaction(write=False) as db:
+                        rows = workspace_report(db, store.ledger.mode, section, first_date, last_date)
+                except ValueError:
+                    return self.json_reply(400, {'error': 'Invalid report query'})
+                return self.json_reply(200, {'mode': store.ledger.mode, 'rows': rows})
             if path in {'/api/crm/watch', '/api/crm/watch.csv'}:
                 if not self.authorized(crm_token):
                     return self.headers_for(401, 'text/plain', 0)
@@ -184,9 +221,13 @@ def main():
     crm_token = os.getenv('CRM_READ_TOKEN', '')
     bothelp_token = os.getenv('BOTHELP_INGRESS_TOKEN', '')
     funnel_id = os.getenv('BOTHELP_FUNNEL_ID', '')
-    if crm_token and len(crm_token) < 32:
-        raise SystemExit('CRM_READ_TOKEN must be a high-entropy secret of at least 32 characters')
-    if not preview and (len(bothelp_token) < 32 or not funnel_id or bothelp_token == crm_token):
+    receipt_token = os.getenv('PAYMENT_RELAY_TOKEN', '')
+    access_token = os.getenv('ACCESS_RELAY_TOKEN', '')
+    crm_write_token = os.getenv('CRM_WRITE_TOKEN', '')
+    service_tokens = [secret for secret in (crm_token, bothelp_token, receipt_token, access_token, crm_write_token) if secret]
+    if any(len(secret) < 32 for secret in service_tokens) or len(set(service_tokens)) != len(service_tokens):
+        raise SystemExit('Set independent server secrets with at least 32 characters')
+    if not preview and (not bothelp_token or not funnel_id):
         raise SystemExit('Configure an independent BotHelp ingress secret and the BotHelp funnel ID')
     if mode == 'live' and not crm_token:
         raise SystemExit('Configure CRM_READ_TOKEN in live mode')
@@ -195,7 +236,8 @@ def main():
                   int(os.environ['COMPLETION_THRESHOLD_PERCENT']), require_issued=not preview)
     server = ThreadingHTTPServer(('127.0.0.1', int(os.getenv('PORT', '8000'))), make_handler(
         store, token, media, preview=preview, crm_token=crm_token, bothelp_token=bothelp_token,
-        funnel_id=funnel_id, title=os.getenv('LESSON_TITLE', 'Урок')))
+        funnel_id=funnel_id, title=os.getenv('LESSON_TITLE', 'Урок'), receipt_token=receipt_token,
+        access_token=access_token, crm_write_token=crm_write_token))
     server.serve_forever()
 
 

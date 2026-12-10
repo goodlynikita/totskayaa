@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>CRM · Просмотры урока</title>
+  <title>CRM · Дорогой SMM</title>
   <link rel="stylesheet" href="/style.css">
   <script defer src="/crm.js"></script>
 </head>
 <body>
   <main class="crm">
-    <h1>Просмотры урока</h1>
+    <h1>CRM · Дорогой SMM</h1>
     <form id="access">
       <label for="crm-key">Ключ CRM</label>
       <input id="crm-key" type="password" required autocomplete="current-password">
@@ -18,18 +18,52 @@
     <section id="results" hidden>
       <p id="context"></p>
       <div class="filters">
+        <label for="section">Раздел</label>
+        <select id="section">
+          <option value="overview">Обзор</option>
+          <option value="content">Контент</option>
+          <option value="magnets">Лид-магниты</option>
+          <option value="lessons">Уроки и досмотры</option>
+          <option value="broadcasts">Рассылки</option>
+          <option value="funnels">Воронки</option>
+          <option value="people">Люди</option>
+          <option value="reviews">Разборы</option>
+          <option value="watch" selected>Просмотры по контактам</option>
+        </select>
+      </div>
+      <div id="report-filters" class="filters" hidden>
+        <label for="from">С (МСК)</label><input id="from" type="date">
+        <label for="through">По (МСК)</label><input id="through" type="date">
+        <button id="update-report" type="button">Показать</button>
+      </div>
+      <div id="report-wrap" class="table-wrap" hidden>
+        <table><thead id="report-head"></thead><tbody id="report-body"></tbody></table>
+      </div>
+      <div id="watch-filters" class="filters">
         <label for="search">Контакт или CUser ID</label>
         <input id="search" type="search" maxlength="120">
         <button id="filter" type="button">Найти</button>
         <button id="download" type="button">Скачать CSV</button>
       </div>
-      <div class="table-wrap">
+      <div id="watch-wrap" class="table-wrap">
         <table>
           <thead><tr><th>Контакт</th><th>Открытия</th><th>Сессии</th><th>Уникальный просмотр</th><th>Общее время</th><th>Позиция</th><th>Досмотр</th></tr></thead>
           <tbody id="viewers"></tbody>
         </table>
       </div>
     </section>
+    <form id="review-form" hidden>
+      <h2>Обновить разбор</h2>
+      <div class="filters">
+        <label for="review-order">Заказ</label><select id="review-order" required></select>
+        <label for="review-status">Статус</label><select id="review-status" required></select>
+        <label for="review-actor">Ваше имя</label><input id="review-actor" required maxlength="160">
+        <label for="review-assignee">Ответственный</label><input id="review-assignee" maxlength="160">
+        <label for="review-write-key">Ключ записи</label>
+        <input id="review-write-key" type="password" autocomplete="off" required>
+      </div>
+      <button>Сохранить статус</button>
+    </form>
     <p id="crm-status" role="status"></p>
   </main>
 </body>
