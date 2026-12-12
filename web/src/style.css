@@ -424,3 +424,32 @@ details[open] .chevron { transform: rotate(180deg); }
   .hero-context { max-width: 24ch; }
   .hero-art { inset-inline: 28%; }
 }
+
+.bonus-card h3 { font-size: clamp(1rem, 1.45vw, 1.25rem); line-height: 1.35; overflow-wrap: anywhere; }
+.bonus-card .text-link { display: inline-block; margin-top: 12px; }
+.bonus-document b { font-size: clamp(.72rem, 1.15vw, 1rem); }
+.marquee[data-reduced="true"] .marquee-group { grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); }
+@media (min-width: 1000px) { .bonus-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 641px) and (max-width: 999px) { .bonus-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) {
+  .bonus-grid { grid-template-columns: 1fr; }
+  .bonus-card { display: grid; grid-template-columns: 26% minmax(0, 1fr); gap: 8px 14px; align-items: center; }
+  .bonus-card .text-link { grid-column: 2; margin: 0; }
+  .bonus-art { min-height: 112px; }
+  .bonus-document { width: 62px; padding: 7px; }
+  .bonus-card h3 { margin: 0; }
+}
+
+.examples { display: grid; grid-template-columns: 2fr 3fr; align-items: center; gap: clamp(24px, 6vw, 86px); margin-top: clamp(48px, 7vw, 100px); }
+.example-picker h3 { font-size: clamp(1.75rem, 3.6vw, 3.5rem); line-height: 1.08; }
+.example-picker p { margin: 20px 0; color: var(--sand); }
+.example-picker div { display: flex; flex-wrap: wrap; gap: 8px; }
+.example-picker button { border: 1px solid var(--caramel); border-radius: 36px; padding: 10px 18px; min-height: 44px; cursor: pointer; }
+.example-picker button[aria-pressed=true] { color: #382620; background: var(--cream); }
+.examples article { padding: clamp(18px, 4vw, 48px); background: #faf4ec; color: #37211b; border-radius: 16px; box-shadow: 0 12px 0 #986d51; }
+.examples small { font-weight: 800; letter-spacing: .05em; color: #82553e; }
+.examples article h3 { color: inherit; margin: 14px 0 24px; font-size: clamp(1.4rem, 2.5vw, 2.2rem); }
+.examples dl div { border-top: 1px solid #dbc7b7; padding: 12px 0; }
+.examples dt { font-weight: 850; }
+.examples dd { margin: 4px 0 0; font-size: 1rem; }
+@media (max-width: 760px) { .examples { grid-template-columns: 1fr; } }

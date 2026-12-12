@@ -1,6 +1,7 @@
+import { Examples } from './examples';
 import { createRoot } from 'react-dom/client';
 import { MotionConfig, motion, useInView, useReducedMotion, useScroll, useSpring, useTransform, type MotionValue, type Variants } from 'framer-motion';
-import { Check, ChevronDown, ClipboardList, FileText, Layers3, MessageCircle, Mic, Play, ScanLine, ShieldCheck } from 'lucide-react';
+import { Calculator, BriefcaseBusiness, ChartColumn, FolderOpen, Check, ChevronDown, ClipboardList, FileText, Layers3, MessageCircle, Mic, Play, ScanLine, ShieldCheck } from 'lucide-react';
 import { useRef, useState, type ReactNode } from 'react';
 import { config, copy } from './content';
 import '@fontsource-variable/manrope';
@@ -129,7 +130,7 @@ function HeroScene({ title, offer, light }: { title: string; offer: string; ligh
           </motion.div>
           <motion.div className="hero-actions" initial={light ? false : { opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: light ? 0 : 0.45 }}>
             <p className="hero-facts"><span>{copy.hero.duration}</span><span>{copy.hero.format}</span></p>
-            <a className="button button-cream" href="#tariffs">Выбрать формат</a>
+            <a className="button button-cream" href={config.tariffs.choice}>Выбрать в Telegram</a>
             <a className="text-link" href="#program">Посмотреть программу</a>
           </motion.div>
         </div>
@@ -144,7 +145,7 @@ function CourseMarquee({ light }: { light: boolean | null }) {
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'end start'] });
   const right = useTransform(scrollYProgress, [0, 1], [-190, 0]);
   const left = useTransform(scrollYProgress, [0, 1], [0, -190]);
-  const rows = [copy.materials.slice(0, 4), copy.materials.slice(4)];
+  const rows = [copy.materials.slice(0, 6), copy.materials.slice(6)];
 
   return (
     <div ref={ref} className="marquee" data-reduced={Boolean(light)}>
@@ -188,7 +189,7 @@ function ResultCard({ title, points, result, media, index, progress, light }: {
 function CourseResults({ light }: { light: boolean | null }) {
   const stack = useRef<HTMLOListElement>(null);
   const { scrollYProgress } = useScroll({ target: stack, offset: ['start end', 'end start'] });
-  const media = [null, config.media.priceList, config.media.proposal, config.media.report, null];
+  const media = [null, config.media.priceList, null, config.media.proposal, config.media.report, config.media.casePage, null];
   return (
     <section id="results" tabIndex={-1} className="section results" aria-labelledby="results-title">
       <div className="shell">
@@ -226,7 +227,7 @@ function LessonList({ light }: { light: boolean | null }) {
           <summary>
             <span className="lesson-number" aria-hidden="true">{index === copy.lessons.length - 1 ? '+' : String(index + 1).padStart(2, '0')}</span>
             <span>
-              <span className="lesson-label">{lesson.label}</span>
+              <span className="lesson-label">{lesson.label} · ≈ {lesson.duration}</span>
               <span className="lesson-title">{lesson.title}</span>
               <span className="lesson-outcome">{lesson.result}</span>
             </span>
@@ -436,7 +437,7 @@ function DetailPage({ light }: { light: boolean | null }) {
       </>}
       <div className="shell detail-links">
         <a className="text-link" href={home + (isPractice ? 'program/' : 'practice/')}>{isPractice ? 'Смотреть программу' : 'Смотреть практикум'}</a>
-        <a className="button button-cream" href={home + '#tariffs'}>Выбрать формат</a>
+        <a className="button button-cream" href={config.tariffs.choice}>Выбрать в Telegram</a>
       </div>
     </main>
   );
@@ -444,8 +445,8 @@ function DetailPage({ light }: { light: boolean | null }) {
 
 function App() {
   const light = useReducedMotion();
-  const bonusIcons = [FileText, Layers3, ClipboardList];
-  const bonusLabels = ['КП', 'Отчёт', 'Бриф'];
+  const bonusIcons = [Calculator, Layers3, ClipboardList, MessageCircle, FileText, ChartColumn, BriefcaseBusiness, FolderOpen];
+  const bonusLabels = ['Чек', 'Прайс', 'Бриф', 'Диалог', 'КП', 'Отчёт', 'Кейс', 'План'];
   const priceFormatter = new Intl.NumberFormat('ru-RU', { style: 'currency', currency: 'RUB', maximumFractionDigits: 0 });
   const footer = config.footer;
 
@@ -498,7 +499,7 @@ function App() {
 
         <section className="section bonuses" aria-labelledby="bonus-title">
           <div className="shell">
-            <BlockHeading id="bonus-title">Бонусы</BlockHeading>
+            <BlockHeading id="bonus-title">Материалы курса</BlockHeading>
             <p className="block-intro">{copy.bonuses.note}</p>
             <motion.ul className="bonus-grid" variants={sectionSequence} initial={light ? false : 'hidden'}
               whileInView="visible" viewport={{ once: true, amount: 0.17 }}>
@@ -512,17 +513,18 @@ function App() {
                 </motion.li>;
               })}
             </motion.ul>
+            <Examples />
           </div>
         </section>
 
         <section id="tariffs" tabIndex={-1} className="section tariffs" aria-labelledby="tariffs-title">
           <div className="shell">
             <BlockHeading id="tariffs-title">Тарифы</BlockHeading>
+            <p className="block-intro">Выбери тариф и нажми «Старт» в Telegram. Бот покажет условия и ссылку на оплату.</p>
             <motion.div className="tariff-grid" variants={sectionSequence} initial={light ? false : 'hidden'}
               whileInView="visible" viewport={{ once: true, amount: 0.17 }}>
               {copy.plans.map((plan, index) => {
-                const url = index === 0 ? config.payment.self : config.payment.review;
-                const noteId = 'payment-preview-' + index;
+                const url = index === 0 ? config.tariffs.self : config.tariffs.review;
                 const withReview = index === 1;
                 const action = withReview ? 'Выбрать с разбором' : 'Выбрать «Сам»';
                 return (
@@ -536,8 +538,7 @@ function App() {
                     {withReview && <p className="plan-highlight"><Mic size={20} aria-hidden="true" />{plan.points[1]}</p>}
                     <Checklist items={withReview ? [plan.points[0], plan.points[2]] : plan.points} />
                     <div className="plan-action">
-                      {url ? <a className="button" href={url}>{action}</a> :
-                        <><button className="button" type="button" aria-disabled="true" aria-describedby={noteId}>{action}</button><p id={noteId}>Ссылка на оплату будет подключена</p></>}
+                      <a className="button" href={url}>{action}</a>
                     </div>
                   </motion.article>
                 );
@@ -574,7 +575,7 @@ function App() {
             <motion.div className="final-action"
               initial={light ? false : { opacity: 0.65, scale: 0.94 }} whileInView={{ opacity: 1, scale: 1 }}
               viewport={{ once: true, amount: 0.7 }} transition={{ duration: light ? 0 : 0.62, ease: [0.22, 1, 0.36, 1] }}>
-              <a className="button button-cream" href="#tariffs">Выбрать формат</a>
+              <a className="button button-cream" href={config.tariffs.choice}>Выбрать в Telegram</a>
               <p>От {priceFormatter.format(Math.min(...copy.plans.map(({ price }) => price)))}</p>
             </motion.div>
           </div>
@@ -587,10 +588,9 @@ function App() {
           <div>
             <a className="brand" href={page ? home : '#main'}>Дорогой СММ</a>
             <p>Мини-курс Вики Тоцкой</p>
-            <a className="text-link" href={home + 'calculator/'}>Калькулятор стоимости СММ</a>
           </div>
           <div className="footer-legal">
-            <h2 id="footer-title">Контакты и реквизиты</h2>
+            <h2 id="footer-title">{footer.legalDetails ? 'Контакты и реквизиты' : 'Контакты'}</h2>
             {footer.legalDetails && <p>{footer.legalDetails}</p>}
             {[...footer.contacts, ...footer.documents].map(({ label, href }) => <a className="text-link" key={href} href={href}>{label}</a>)}
             {!footer.legalDetails && footer.contacts.length === 0 && footer.documents.length === 0 &&
