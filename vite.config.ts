@@ -9,7 +9,7 @@ export default defineConfig({
     outDir: '../dist',
     emptyOutDir: true,
     rollupOptions: {
-      input: ['index.html', 'program/index.html', 'practice/index.html']
+      input: ['index.html', 'program/index.html', 'practice/index.html', 'calculator/index.html']
         .map((entry) => new URL('./web/' + entry, import.meta.url).pathname),
     },
   },
