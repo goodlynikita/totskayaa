@@ -27,3 +27,20 @@ const scripts=dialogue([{id:1,count:12},{id:4,count:3}],100,200);
 assert.equal(scripts.length,4);
 for(const [,,s] of scripts)assert(s.includes('200 ₽') && s.includes('12 текстов') && s.includes('3 ролика'));
 assert(scripts[3][2].includes('6 текстов'));
+import {calculate,blank,proposal} from './project.mjs'
+import {line} from './catalog.mjs'
+const p={...blank('new'),platforms:['Telegram'],goalText:'заявки',items:[line(0),line(1,'6')]}
+assert.equal(calculate(p).price,21800)
+assert.equal(calculate(p).error,'')
+assert.equal(calculate({...p,items:[line(4),line(5)]}).error.includes('монтаж'),true)
+assert.equal(calculate({...p,items:[line(4),line(5)],separate:true}).market,5700)
+const g={...p,mode:'growth',fee:'18000',offer:'25000',items:[line(0),{...line(1,'6'),extra:2}]}
+const result=calculate(g)
+assert.equal(result.extra,3600)
+assert.equal(result.market,21800)
+assert.equal(result.price,25000)
+assert.equal(result.hours,0)
+const d=proposal(g,result)
+assert(d.kp.includes('25 000 ₽')&&d.kp.includes('Telegram')&&d.kp.includes('заявки'))
+assert(d.choices[1][1].includes('× 4'))
+assert(calculate({...g,offer:'-1'}).error)

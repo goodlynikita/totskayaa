@@ -1,160 +1,87 @@
-import '@fontsource-variable/manrope';
-import './theme.css';
-import './layout.css';
-import React,{useState,useRef,useEffect} from 'react';
-import {createRoot} from 'react-dom/client';
-import {quote,amount} from './pricing.mjs';
-import {line,initial,example,catalog} from './catalog.mjs';
-import {rub,number,dialogue} from './scripts.mjs';
-
-const key='smm:package:1';
-const steps=['Проект','Пакет и цель','Разговор'];
-const label = row => catalog[row.id][1]===null?row.name.trim():catalog[row.id][0];
+import '@fontsource-variable/manrope'
+import './theme.css'
+import './desk.css'
+import React,{useState,useEffect,useRef} from 'react'
+import {createRoot} from 'react-dom/client'
+import {ArrowUpRight,ArrowLeft,ArrowRight,Plus,Minus,Layers,TrendingUp,MessagesSquare,History,Copy,Check,X} from 'lucide-react'
+import {catalog,line,example} from './catalog.mjs'
+import {rub,number} from './scripts.mjs'
+import {blank,title,calculate,proposal} from './project.mjs'
+import {Talk,CopyBox} from './talk.jsx'
+const key='smm:projects:2'
 function restore(){
-  try {
-    const d=JSON.parse(localStorage.getItem(key));
-    if (d && Array.isArray(d.items) && d.items.every(i=>catalog[i.id] && typeof i.name==='string') &&
-        Object.keys(initial).every(k=>k==='items'||typeof d[k]==='string')) return d;
-  } catch {}
-  return initial;
+ try{
+ const saved=JSON.parse(localStorage.getItem(key))
+ if(saved?.projects?.length)return saved
+ const old=JSON.parse(localStorage.getItem('smm:package:1'))
+ if(old?.items?.length){const imported={...blank('growth'),...old};return {projects:[imported],active:imported.id}}
+ }catch{}
+ return {projects:[]}
 }
-
-function Conversation({lines,fee,price}){
-  const [tab,select]=useState(0);
-  const [status,set]=useState('');
-  const field=useRef(null);
-  const options=dialogue(lines,fee,price);
-  const [,question,text]=options[tab];
-  useEffect(()=>set(''),[text]);
-  async function copy(){
-    try{await navigator.clipboard.writeText(text);set('Скопировано')}
-    catch{
-      const range=document.createRange();
-      range.selectNodeContents(field.current);
-      const selection=window.getSelection();
-      selection.removeAllRanges();selection.addRange(range);
-      try {if(document.execCommand('copy')){set('Скопировано');return}} catch{}
-      set('Текст выделен. Выбери «Копировать»')
-    }
-  }
-  return <section className="hour-script">
-    <div className="hour-script-options" role="group" aria-label="Ситуация">{options.map(([title],i)=>
-      <button key={title} aria-pressed={tab===i} onClick={()=>select(i)}>{title}</button>)}</div>
-    <div className="hour-dialogue" aria-live="polite">
-      <div className="hour-client-message"><span>Клиент</span><p>{question}</p></div>
-      <div className="hour-reply"><span>Твой ответ</span><p className="hour-script-text" ref={field}>{text}</p></div>
-    </div>
-    <div className="hour-script-actions"><button className="hour-primary" onClick={copy}>Скопировать текст</button><span role="status">{status}</span></div>
-  </section>;
+const modes=[['new','У меня новый клиент','Собери пакет и отправь предложение',Layers],['growth','Хочу зарабатывать больше','Сравни чек с объёмом работы',TrendingUp],['talk','Шпаргалка по продажам','От первого сообщения до сделки',MessagesSquare]]
+function Money({n}){
+ const ref=useRef(null),prev=useRef(0)
+ useEffect(()=>{let id;const t=performance.now(),from=prev.current
+ function tick(now){const x=matchMedia('(prefers-reduced-motion:reduce)').matches?1:Math.min(1,(now-t)/360)
+ prev.current=from+(n-from)*(1-(1-x)**3);ref.current.textContent=rub(prev.current);if(x<1)id=requestAnimationFrame(tick)}
+ id=requestAnimationFrame(tick);return()=>cancelAnimationFrame(id)},[n])
+ return <strong ref={ref}/>
 }
 function App(){
-  const [own,save]=useState(restore);
-  const [demo,setDemo]=useState(null);
-  const [step,go]=useState(0);
-  const [show,warn]=useState(false);
-  const [offer,setOffer]=useState('');
-  const [stored,storage]=useState(true);
-  const d=demo??own, rows=d.items;
-  useEffect(()=>{try{localStorage.setItem(key,JSON.stringify(own))}catch{storage(false)}},[own]);
-  const r=quote(d);
-  const price=offer===''?r.suggested:amount(offer,1e9);
-  const change=patch=>{(demo?setDemo:save)({...d,...patch});setOffer('')};
-  function patch(i,v){change({items:rows.map((row,j)=>i===j?{...row,...v}:row)})}
-  function navigate(next){go(next);warn(false);window.scrollTo(0,0);requestAnimationFrame(()=>document.querySelector('h1')?.focus())}
-  const complete=r.actual!==null && rows.every(label);
-  const valid=step===0 ? complete : !!r.suggested && !!price;
-  function advance(){
-    if(valid)navigate(step+1);
-    else {warn(true);requestAnimationFrame(()=>document.querySelector('[aria-invalid=true], .picker select')?.focus())}
-  }
-  function field(k,title,unit='₽',hint='',i=-1){
-    const id=i<0?k:k+i;
-    const value=i<0?d[k]:rows[i][k];
-    const err=r.errors[id];
-    const bad=!!err && (show || !!value.trim());
-    return <div className="hour-input">
-      <label htmlFor={id}>{title}</label>
-      <div className="hour-field"><input id={id} aria-invalid={bad} aria-describedby={bad?id+'-message':undefined} inputMode={unit==='ч'?'decimal':'numeric'} value={value} placeholder={hint} maxLength={14}
-       onChange={e=>i<0?change({[k]:e.target.value}):patch(i,{[k]:e.target.value})} /><span>{unit}</span></div>
-      {bad&&<p className="hour-error" id={id+'-message'}>{err==='load'?'Для пакета нужно '+number(r.hours)+' ч. Проверь нагрузку.':err==='capacity'?'Оставь время для клиентов':'Введи от '+number(err[0])+' до '+number(err[1])}</p>}
-    </div>
-  }
-  const addable=catalog.map((c,id)=>({id,title:c[0]})).filter(o=>!rows.some(row=>row.id===o.id)||catalog[o.id][1]===null);
-  const total=(title,value,detail)=><div className="stat"><span>{title}</span><strong>{value}</strong><small>{detail}</small></div>;
-  return <>
-    <header className="hour-header"><div className="hour-shell bar">
-      <span className="hour-brand">ДОРОГОЙ СММ <b> / </b> {demo?'Пример':'Калькулятор'}</span>
-      <button className="link" onClick={()=>{setDemo(demo?null:example);navigate(0);setOffer('')}}>{demo?'К своим цифрам':'Показать пример'}</button>
-    </div></header>
-    <main className="hour-shell hour-main">
-      <nav>{steps.map((s,i)=><button key={s} aria-current={step===i?'step':undefined} disabled={i>step && (i===1?!complete:!r.suggested||!price||!complete)} onClick={()=>navigate(i)}>0{i+1} <span>{s}</span></button>)}</nav>
-      <div key={step} className="stage">
-      <div className="hour-heading"><h1 tabIndex="-1">{['Сколько стоит твой час?','Какой чек покрывает цель?','Как озвучить цену?'][step]}</h1>
-        <p>{['Возьми один проект за месяц. Добавь услуги и укажи время на каждую единицу, включая правки и общение.','Сверь расценки за единицу и задай цель по всем проектам на месяц.','Выбери ситуацию. В текст попадут только услуги, объём и цена для клиента.'][step]}</p></div>
-      {step===0&&<>
-        <div className="panel">
-          <div className="trio">{field('fee','Текущий чек','₽','30 000')}{field('costs','Расходы на проект','₽','0')}
-            <div><label htmlFor="tax">Налог с чека</label><select id="tax" value={d.tax} onChange={e=>change({tax:e.target.value})}>{['0','4','6'].map(t=><option key={t} value={t}>{t}%</option>)}</select></div>
-          </div>
-          <p className="hint">В расходы включи подрядчиков и другие траты только на этот проект. Общие расходы учтём на следующем шаге.</p>
-          <div className="picker"><h2>Услуги за месяц</h2>
-            <select aria-label="Добавить услугу" value="" onChange={e=>{if(e.target.value!=='')change({items:[...rows,line(Number(e.target.value))]})}}>
-              <option value="" disabled>+ Добавить услугу</option>{addable.map(o=><option key={o.id} value={o.id}>{o.title}</option>)}
-            </select></div>
-          {!rows.length&&<p className="hint">Например, для восьми постов по полтора часа укажи 8 и 1,5. Для разовой работы поставь 1.</p>}
-          {rows.map((row,i)=><fieldset className="task" key={i}>
-            <legend className="sr">{label(row)||'Своя услуга'}</legend>
-            <div className="task-name">{catalog[row.id][1]===null?<input placeholder="Название услуги" aria-label="Название услуги" aria-invalid={show&&!label(row)} maxLength={60} value={row.name} onChange={e=>patch(i,{name:e.target.value})}/>:label(row)}</div>
-            {field('count','Количество','шт.','1',i)}{field('time','Часов на 1 ед.','ч','1,5',i)}
-            <b>{number(r.lines[i].hours)} ч</b>
-            <button className="remove" aria-label={'Убрать '+label(row)} onClick={()=>change({items:rows.filter((_,j)=>j!==i)})}>×</button>
-          </fieldset>)}
-          {rows.length>0&&<p className="hint">Не учитывай одну задачу дважды. Для работы по часам добавь свою услугу и укажи общее время.</p>}
-        </div>
-        <div className="summary" aria-live="polite">{total('Время на проект',number(r.hours)+' ч',rows.length+' поз. в пакете')}{total('Твой час сейчас',r.actual===null?'—':rub(r.actual),'После налога и расходов проекта')}</div>
-      </>}
-      {step===1&&<>
-        <div className="panel">
-          <h2>Состав пакета</h2><p className="hint">Цены за единицу можно менять. Это ориентиры из открытых прайсов и примеров смет на 13.12.2026. Для диапазона взята нижняя граница. Условия у исполнителей различаются.</p>
-          {rows.map((row,i)=>{
-            const [,base,source,note]=catalog[row.id];
-            return <fieldset className="rate" key={i}><legend className="sr">{label(row)}</legend>
-              <div><strong>{label(row)} × {row.count}</strong><small>{source&&<a target="_blank" rel="noreferrer" href={source[1]}>{source[0]} ↗ </a>}{note}</small>
-              {source&&amount(row.unit,1e8)!==base&&<button className="link" onClick={()=>patch(i,{unit:String(base)})}>Вернуть цену источника</button>}</div>
-              {field('unit','Цена за единицу','₽','Цена',i)}
-              <b>{r.errors['unit'+i]?'—':rub(r.lines[i].sum)}</b></fieldset>
-          })}
-          <div className="subtotal">Ориентир за пакет <b>{r.reference===null?'—':rub(r.market)}</b></div>
-        </div>
-        <div className="panel"><h2>Цель на месяц</h2>
-          <div className="pairs">{field('goal','Хочу получать на руки','₽','120 000')}{field('fixed','Общие расходы за месяц','₽','0')}{field('capacity','Рабочих часов за месяц','ч','160')}{field('overhead','Из них на себя','ч','0')}</div>
-          <p className="hint">Время на себя — блог, обучение, поиск клиентов. Общие расходы — подписки и другие постоянные траты без уже учтённых расходов проекта.</p>
-        </div>
-        <section className="compare" aria-live="polite"><h2>За одинаковый объём · {number(r.hours)} ч</h2>
-          <div className="summary">
-            {total('Сейчас',rub(amount(d.fee,1e9)),rub(r.actual)+'/ч')}
-            {total('По твоей цели',r.minimum?rub(r.minimum):'—',r.target?rub(r.target)+'/ч':'Заполни цель')}
-            {total('Ориентир по услугам',r.reference===null?'—':rub(r.market),r.reference===null?'Заполни цены':rub(r.reference)+'/ч')}
-          </div>
-          {r.minimum&&<>
-            <div className="feature"><span>Предлагаемый чек за месяц</span><strong>{rub(r.suggested)}</strong>
-              <b>{rub(r.newRate)}/ч</b>
-              <p>{r.gap?'До цели не хватает '+rub(r.gap)+' в чеке. После налога дополнительно '+rub(r.netGap)+' останется тебе за тот же объём.':'Текущий чек уже покрывает цель. Снижать цену не нужно.'}</p>
-              <p>{r.market===amount(d.fee,1e9)?'Чек совпадает с ориентиром.':'Текущий чек '+(r.market>amount(d.fee,1e9)?'ниже':'выше')+' ориентира на '+rub(Math.abs(r.market-amount(d.fee,1e9)))+'.'} Это сравнение, а не гарантия заработка.</p>
-            </div>
-            <details><summary>Как получились эти суммы?</summary><p>Ставка для цели = (желаемый доход + общие расходы) ÷ {number(r.billable)} клиентских часов. Умножаем её на {number(r.hours)} ч, прибавляем расходы проекта и делим на {number(1-Number(d.tax)/100)}. Чек округляем вверх до рубля.</p><p>Для сравнения ставок вычитаем из каждой цены налог и затраты проекта и делим на его часы. В предложении сохраняем большую из двух сумм — текущий чек или чек по цели. Рыночный ориентир считаем отдельно.</p></details>
-            <div className="panel offer"><div className="hour-input"><label htmlFor="price">Цена для разговора</label><div className="hour-field"><input id="price" inputMode="numeric" value={offer} placeholder={number(r.suggested)} aria-invalid={!price} onChange={e=>setOffer(e.target.value)}/><span>₽</span></div></div>
-              <p className="hint">{!price?'Введи сумму больше нуля':price<r.minimum?'Ниже цели на '+rub(r.minimum-price):'Можно округлить цену или оставить расчётную.'} {offer&&<button className="link" onClick={()=>setOffer('')}>Вернуть расчёт</button>}</p></div>
-          </>}
-        </section>
-      </>}
-      {step===2&&<Conversation lines={rows.map(row=>({id:row.id,title:label(row),count:amount(row.count,10000)}))} price={price} fee={amount(d.fee,1e9)}/>}
-      {show&&!valid&&<p role="alert">{!rows.length?'Добавь хотя бы одну услугу':r.hours>744?'В месяце не больше 744 часов':'Проверь выделенные поля'}</p>}
-      <div className="actions">{step>0&&<button className="link" onClick={()=>navigate(step-1)}>← {step===1?'Изменить услуги':'Изменить цену'}</button>}
-        {step<2&&<button className="hour-primary" onClick={advance}>{step===0?'Сравнить с рынком':'Что сказать клиенту'} →</button>}</div>
-      </div>
-      <footer>{demo?'Учебный пример. Твои данные сохранены отдельно.':stored?'Расчёт хранится только в этом браузере.':'Расчёт доступен до закрытия файла.'} {!demo&&<button className="link" onClick={()=>{if(confirm('Очистить расчёт и начать заново?')){save(initial);setOffer('');navigate(0)}}}>Очистить</button>}</footer>
-    </main>
-  </>
+ const [state,set]=useState(restore),[screen,go]=useState('home'),[demo,tryout]=useState(null),[tab,select]=useState(0),[offline,warn]=useState(false),[origin,back]=useState('home')
+ const {projects,active}=state
+ const p=demo||projects.find(x=>x.id===active)||blank('new')
+ const growth=p.mode==='growth',r=calculate(p),doc=!r.error&&proposal(p,r)
+ useEffect(()=>{try{localStorage.setItem(key,JSON.stringify(state))}catch{warn(true)}},[state])
+ function move(s){go(s);select(0);window.scrollTo(0,0);if(s==='home'||s==='history')tryout(null)}
+ function start(d){tryout(null);set({projects:[d,...projects.filter(x=>x.id!==d.id)],active:d.id});move('brief')}
+ function patch(v){const d={...p,...v};if(demo)tryout(d);else set({active:d.id,projects:projects.map(x=>x.id===d.id?d:x)})}
+ function items(next){patch({items:next,offer:'',separate:next.some(l=>l.id===4)&&next.some(l=>l.id===5)&&p.separate})}
+ function edit(i,v){items(p.items.map((l,j)=>j===i?{...l,...v}:l))}
+ function remove(i){items(p.items.filter((_,j)=>i!==j))}
+ function field(k,t,h='',numeric=true){return <label>{t}<input value={p[k]} placeholder={h} maxLength={numeric?12:150} inputMode={numeric?'decimal':'text'} onChange={e=>patch({[k]:e.target.value})}/></label>}
+ const menu=(to)=>{back(screen);move(to)}
+ const next=(s,t,disabled=false)=><button className="primary" disabled={disabled} onClick={()=>move(s)}>{t}<ArrowRight/></button>
+ const prev={brief:'home',services:'brief',result:'services',talk:origin,history:'home'}
+ const name=d=>d.niche||d.goalText||modes.find(m=>m[0]===d.mode)[1]
+ const summary=<div className="sum"><div><small>Пакет на месяц</small><Money n={r.market}/></div>{next('result','К расчёту',!!r.error)}</div>
+ const choices=growth?(doc?.choices||[]):[['Сообщение',doc?.message],['Краткое КП',doc?.kp],['Обосновать цену',doc?.reason]]
+ return <div className="desk"><header><button onClick={()=>move('home')}>ДОРОГОЙ СММ <i>/</i> <span>Калькулятор</span></button><button className="chip" onClick={()=>move('history')}><History/>Мои проекты · {projects.length}</button></header>
+ {offline&&<p role="alert">Браузер не сохраняет историю. Скачай КП перед выходом.</p>}
+ <main key={screen} className="enter">
+ {screen!=='home'&&<div className="row head"><button onClick={()=>move(prev[screen])}><ArrowLeft/>Назад</button><small>{demo?'Пример · не сохраняется':({brief:'01 / 03',services:'02 / 03',result:'03 / 03',history:'Только в этом браузере',talk:doc?name(p):'Переговоры'})[screen]}</small></div>}
+ {screen==='home'&&<><div className="welcome"><small>Рабочее пространство · SMM</small><h1>Что сегодня<br/>обсудим с клиентом?</h1></div>
+ <div className="modes">{modes.map(([id,t,desc,Icon],i)=><button key={id} onClick={()=>id==='talk'?menu(id):start(blank(id))}><div className="row"><Icon/><small>0{i+1}</small></div><h2>{t}</h2><span>{desc}</span><ArrowUpRight/></button>)}</div>
+ <div className="row foot"><button onClick={()=>{tryout({...blank('growth'),...example,niche:'Студия йоги',goalText:'увеличить запись на пробные занятия',platforms:['ВКонтакте']});move('services')}}>Посмотреть пример <ArrowUpRight/></button>{projects.some(x=>x.id===active)&&<button onClick={()=>start(p)}>Продолжить расчёт <ArrowRight/></button>}</div></>}
+ {screen==='history'&&<><h1>Мои проекты</h1>{!projects.length&&<p>Здесь появятся твои расчёты. Они хранятся только на этом устройстве в текущем браузере.</p>}
+ {projects.map(d=>{const c=calculate(d);return <div className="paper row" key={d.id}><div><h3>{name(d)}</h3>Позиций в пакете · {d.items.length} / {c.error?'Черновик':rub(c.price)}</div><button className="chip" onClick={()=>start(d)}>Изменить</button>{!c.error&&<button className="chip" onClick={()=>{start(d);move('result')}}>Открыть</button>}<button className="chip" onClick={()=>start({...d,id:crypto.randomUUID(),niche:name(d)+' · копия'})}><Copy/>Дублировать</button><button aria-label="Удалить проект" onClick={()=>{if(confirm('Удалить этот расчёт из истории?'))set({...state,projects:projects.filter(x=>x.id!==d.id)})}}><X/></button></div>})}{next('home','К разделам')}</>}
+ {screen==='brief'&&<><h1>{growth?'Какой чек сейчас?':'Расскажи о проекте'}</h1><section className="paper">
+ {growth&&field('fee','Оплата за месяц, ₽','30 000')}
+ <div className="grid">{field('niche','Ниша или название проекта','Например, студия йоги',false)}{field('goalText','Задача клиента','Увеличить запись на занятия',false)}</div>
+ <h3>Площадки</h3><div className="row">{['Instagram','ВКонтакте','Telegram','YouTube','TikTok','Дзен'].map(t=><button key={t} className="chip" aria-pressed={p.platforms.includes(t)} onClick={()=>patch({platforms:p.platforms.includes(t)?p.platforms.filter(v=>v!==t):[...p.platforms,t]})}>{t}</button>)}</div></section>
+ {next('services','Выбрать услуги',growth&&r.error.startsWith('Укажи текущий'))}</>}
+ {screen==='services'&&<><h1>{growth?'Что ты делаешь за месяц?':'Собери пакет услуг'}</h1>
+ <p>Цены за единицу можно менять. В ролик со съёмкой уже входит монтаж. Отдельно считай только другие ролики.{growth?' Отметь, сколько из них делаешь сверх договора.':''}</p>
+ <div className="services">{catalog.map(([t,base,source,note],id)=>{
+ const matches=p.items.map((l,i)=>l.id===id?i:-1).filter(i=>i>=0)
+ return <div className={'service '+(matches.length?'picked':'')} key={id}><button className="pick" aria-pressed={!!matches.length} onClick={()=>matches.length&&base?remove(matches[0]):items([...p.items,line(id)])}><b>{t}</b>{base&&<span>{rub(base)}</span>}{matches.length&&base?<Check/>:<Plus/>}</button>
+ {matches.map(i=>{const l=p.items[i];return <div key={i} className="unit">
+ {base===null&&<div className="row"><input aria-label="Название услуги" placeholder="Название услуги" value={l.name} onChange={e=>edit(i,{name:e.target.value})}/><button onClick={()=>remove(i)} aria-label="Убрать"><X/></button></div>}
+ <div className="row"><div className="counter"><button aria-label={'Уменьшить '+t} onClick={()=>+l.count>1?edit(i,{count:String(+l.count-1),extra:Math.min(+l.count-1,l.extra||0)}):remove(i)}><Minus/></button><input aria-label={'Количество '+t} inputMode="numeric" value={l.count} onChange={e=>edit(i,{count:e.target.value,extra:Math.min(+e.target.value||0,l.extra||0)})}/><button aria-label={'Добавить '+t} onClick={()=>edit(i,{count:String((+l.count||0)+1)})}><Plus/></button></div><label>₽ / шт.<input aria-label={'Цена '+t} inputMode="numeric" value={l.unit} onChange={e=>edit(i,{unit:e.target.value})}/></label></div>
+ {growth&&<div className="row"><label className="toggle"><input type="checkbox" checked={!!l.extra} onChange={e=>edit(i,{extra:e.target.checked?+l.count:0})}/>Сверх договора</label>{!!l.extra&&<input type="number" min="0" max={l.count} aria-label="Количество сверх договора" value={l.extra} onChange={e=>edit(i,{extra:Math.max(0,Math.min(+l.count,Math.floor(+e.target.value)))})}/>}</div>}
+ {source&&<small><a href={source[1]} target="_blank" rel="noreferrer">{source[0]} ↗</a> · {note}</small>}</div>})}</div>})}</div>
+ <details className="paper"><summary>Расходы, часы и цель по доходу · по желанию</summary><div className="grid">{field('costs','Подрядчики и расходы проекта, ₽','0')}{field('tax','Налог с оплаты, %','0')}{p.items.map((l,i)=><label key={i}>{title(l)} · ч на единицу<input inputMode="decimal" placeholder="0,5" value={l.time} onChange={e=>edit(i,{time:e.target.value})}/></label>)}{field('goal','Хочу получать за месяц, ₽')}{field('fixed','Общие расходы в месяц, ₽','0')}{field('capacity','Всего рабочих часов','160')}{field('overhead','Часов на себя и блог','0')}</div></details>
+ {p.items.some(l=>l.id===4)&&p.items.some(l=>l.id===5)&&<label className="toggle"><input type="checkbox" checked={!!p.separate} onChange={e=>patch({separate:e.target.checked})}/>Отдельный монтаж посчитан только для других роликов</label>}
+ {r.error&&<p role="alert">{r.error}</p>}{summary}</>}
+ {screen==='result'&&<><h1>{growth?'Сколько стоит твоя работа?':'Предложение для клиента'}</h1>
+ <div className="figures">{[[growth?'Сейчас':'Услуг',growth?rub(r.fee):r.lines.length],['Ориентир',rub(r.market)],[growth?'Возможная прибавка':'После расходов и налога',growth?rub(Math.max(0,r.market-r.fee)):r.error?'—':rub(r.net)]].map(([k,v])=><div key={k}><small>{k}</small><strong>{v}</strong></div>)}</div>
+ {growth&&<div className="bars">{[['Чек',r.fee],['Ориентир',r.market]].map(([t,v])=><div key={t}>{t}<div style={{width:v/Math.max(r.fee,r.market)*100+'%'}}/></div>)}</div>}
+ <p>Ориентир по выбранным расценкам, без гарантии дохода.{r.extra>0?' Включая дополнительные задачи на '+rub(r.extra)+'.':''}</p>
+ <div className="paper"><div className="row">{field('offer',growth?'Новый чек, ₽':'Цена для клиента, ₽',rub(Math.max(r.market,growth?r.fee:0)))}{!r.error&&<Money n={r.price}/>}</div>
+ {r.error?<p role="alert">{r.error}</p>:<>{!!r.hours&&<p>{number(r.hours)} ч · {growth?'Сейчас '+rub(r.actual)+'/ч · ':''}По предложению {rub(r.rate)}/ч</p>}{r.q.minimum!==undefined&&<p>Для цели нужно {rub(r.q.target)}/ч. Минимальный чек {rub(r.q.minimum)}. <button onClick={()=>patch({offer:String(r.q.minimum)})}>Подставить ↗</button></p>}{r.price<r.fee&&<p>Предложение ниже текущей оплаты.</p>}</>}
+ <details><summary>Состав пакета</summary>{r.lines.map((l,i)=><p key={i}>{l.title} × {l.count} · {rub(l.count*l.unit)}</p>)}</details></div>
+ {doc&&<><h2>{growth?'Как обсудить изменения':'Что отправить клиенту'}</h2><div className="row">{choices.map(([t],i)=><button key={t} className="chip" aria-pressed={i===tab} onClick={()=>select(i)}>{t}</button>)}</div><CopyBox key={choices[tab][1]} text={choices[tab][1]} download={!growth&&tab===1}/><button className="primary" onClick={()=>menu('talk')}>Шпаргалка по продажам <ArrowRight/></button></>}</>}
+ {screen==='talk'&&<><h1>Шпаргалка по продажам</h1><p>{doc?'Реплики для проекта «'+name(p)+'» · '+rub(r.price):'Выбери этап разговора. После расчёта в ответах появятся твои услуги и цена.'}</p><Talk data={doc||null} calc={r} open={doc?p:null}/></>}
+ </main></div>
 }
-createRoot(document.getElementById('root')).render(<App/>);
+createRoot(document.getElementById('root')).render(<App/>)
