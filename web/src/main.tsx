@@ -17,6 +17,27 @@ const sectionItem: Variants = {
   visible: { opacity: 1, y: 0, transition: { duration: 0.55, ease: 'easeOut' } },
 };
 
+function CalculatorPreview() {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const player = useRef<HTMLVideoElement>(null);
+  const base = new URL('.', document.baseURI);
+  const poster = new URL('assets/smm-preview.jpg', base).href;
+  return <>
+    <button type="button" className="bonus-art calc-preview" aria-label="Посмотреть видео о калькуляторе, 25 секунд" aria-haspopup="dialog"
+      onClick={() => { dialog.current?.showModal(); player.current?.play().catch(() => {}); }}>
+      <img loading="lazy" src={poster} alt="" />
+      <span><Play size={17} fill="currentColor" aria-hidden="true" /> 0:25</span>
+    </button>
+    <dialog ref={dialog} aria-label="Как работает калькулятор" className="calc-film"
+      onClick={event => { if (event.target === event.currentTarget) dialog.current?.close(); }}
+      onClose={() => { if (player.current) { player.current.pause(); player.current.currentTime = 0; } }}>
+      <button type="button" onClick={() => dialog.current?.close()}>Закрыть ×</button>
+      <video ref={player} preload="none" playsInline controls loop muted poster={poster}
+        aria-label="Сборка пакета услуг и сравнение чеков" src={new URL('assets/smm-preview.mp4', base).href} />
+    </dialog>
+  </>;
+}
+
 function Reveal({ children, className }: { children: ReactNode; className?: string }) {
   const light = useReducedMotion();
   return (
@@ -506,9 +527,9 @@ function App() {
               {copy.bonuses.items.map((item, index) => {
                 const Icon = bonusIcons[index];
                 return <motion.li className="bonus-card" key={item} variants={revealCards}>
-                  <div className="bonus-art" aria-hidden="true">
+                  {index === 0 ? <CalculatorPreview /> : <div className="bonus-art" aria-hidden="true">
                     <div className="bonus-document"><Icon size={24} strokeWidth={1.5} /><b>{bonusLabels[index]}</b><i /><i /></div>
-                  </div>
+                  </div>}
                   <h3>{item}</h3>
                 </motion.li>;
               })}
