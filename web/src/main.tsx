@@ -2,7 +2,7 @@ import { Examples } from './examples';
 import { createRoot } from 'react-dom/client';
 import { MotionConfig, motion, useInView, useReducedMotion, useScroll, useSpring, useTransform, type MotionValue, type Variants } from 'framer-motion';
 import { Calculator, BriefcaseBusiness, ChartColumn, FolderOpen, Check, ChevronDown, ClipboardList, FileText, Layers3, MessageCircle, Mic, Play, ScanLine, ShieldCheck } from 'lucide-react';
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { config, copy } from './content';
 import '@fontsource-variable/manrope';
 import heroSculpture from './assets/hero-sculpture.webp';
@@ -18,24 +18,26 @@ const sectionItem: Variants = {
 };
 
 function CalculatorPreview() {
-  const dialog = useRef<HTMLDialogElement>(null);
   const player = useRef<HTMLVideoElement>(null);
+  const light = useReducedMotion();
   const base = new URL('.', document.baseURI);
-  const poster = new URL('assets/smm-preview.jpg', base).href;
-  return <>
-    <button type="button" className="bonus-art calc-preview" aria-label="Посмотреть видео о калькуляторе, 25 секунд" aria-haspopup="dialog"
-      onClick={() => { dialog.current?.showModal(); player.current?.play().catch(() => {}); }}>
-      <img loading="lazy" src={poster} alt="" />
-      <span><Play size={17} fill="currentColor" aria-hidden="true" /> 0:25</span>
-    </button>
-    <dialog ref={dialog} aria-label="Как работает калькулятор" className="calc-film"
-      onClick={event => { if (event.target === event.currentTarget) dialog.current?.close(); }}
-      onClose={() => { if (player.current) { player.current.pause(); player.current.currentTime = 0; } }}>
-      <button type="button" onClick={() => dialog.current?.close()}>Закрыть ×</button>
-      <video ref={player} preload="none" playsInline controls loop muted poster={poster}
-        aria-label="Сборка пакета услуг и сравнение чеков" src={new URL('assets/smm-preview.mp4', base).href} />
-    </dialog>
-  </>;
+  useEffect(() => {
+    const video = player.current;
+    if (!video) return;
+    if (light) { video.pause(); return; }
+    video.muted = true;
+    if (!('IntersectionObserver' in window)) { void video.play().catch(() => {}); return; }
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) void video.play().catch(() => {});
+      else video.pause();
+    }, { threshold: 0.25 });
+    observer.observe(video);
+    return () => observer.disconnect();
+  }, [light]);
+  return <video ref={player} className="calc-preview" preload="metadata" playsInline controls loop muted
+    poster={new URL('assets/smm-preview.jpg', base).href}
+    aria-label="Демонстрация калькулятора: сборка пакета услуг и сравнение чеков"
+    src={new URL('assets/smm-preview.mp4', base).href} />;
 }
 
 function Reveal({ children, className }: { children: ReactNode; className?: string }) {
