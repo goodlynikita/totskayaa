@@ -8,7 +8,7 @@ import {ArrowUpRight, ArrowLeft, ArrowRight, Plus, Minus, Layers, TrendingUp, Me
 import {catalog, byId, groups, platforms, sources, strategyParts, pl, cities, cityOf, mid, hire} from './data.mjs'
 import {calculate, rateOf, rub, hrs, num, up, defaultTiers, tierPrices, marketOf} from './calc.mjs'
 import {proposal, describe, scope} from './texts.mjs'
-import {ProposalEditor, ManualProposal} from './proposal.jsx'
+import {ProposalEditor} from './proposal.jsx'
 import {Talk} from './talk.jsx'
 
 const KEY = 'smm:calc:3'
@@ -49,7 +49,6 @@ const example = () => {
 const modes = [
   ['new', 'Новый проект', 'Рассчитай ставку и стоимость услуг', Layers],
   ['growth', 'Повышение чека', 'Сверь текущую оплату с реальной работой', TrendingUp],
-  ['kpHome', 'Коммерческое предложение', 'Собери КП из расчёта или с нуля', Printer],
   ['talk', 'Шпаргалка по продажам', 'От первого сообщения до сделки', MessagesSquare],
 ]
 
@@ -126,7 +125,6 @@ function App() {
   const [demo, setDemo] = useState(null)
   const [origin, setOrigin] = useState('home')
   const [talkContext, setTalkContext] = useState(false)
-  const [kpOrigin, setKpOrigin] = useState('result')
   const [section, pick] = useState(0)
   const [offline, warn] = useState(false)
   const [del, setDel] = useState(null)
@@ -145,7 +143,7 @@ function App() {
 
   function move(s) { go(s); window.scrollTo(0, 0); if (s === 'home' || s === 'history') setDemo(null) }
   function menu(s, context = false) { setOrigin(screen); setTalkContext(context); pick(0); move(s) }
-  function openKp() { setKpOrigin(screen); move('kp') }
+  function openKp() { move('kp') }
   function start(d, to = 'rate') { setDemo(null); setStore(st => ({...st, projects: [d, ...st.projects.filter(x => x.id !== d.id)], active: d.id})); move(to) }
   function patch(v) {
     const d = {...p, ...v}
@@ -163,8 +161,8 @@ function App() {
       onChange={e => set({[k]: e.target.value})} />{opts.hint && <small className="tip">{opts.hint}</small>}</label>
   }
   const next = (s, t, disabled = false) => <button className="primary" disabled={disabled} onClick={() => move(s)}>{t}<ArrowRight /></button>
-  const back = {rate: 'home', brief: growth ? 'home' : 'rate', services: 'brief', result: 'services', kp: kpOrigin, kpHome: 'home', kpManual: 'kpHome', talk: origin, history: 'home'}
-  const step = growth ? {brief: '01 / 03', services: '02 / 03', result: '03 / 03', kp: 'Предложение', history: 'Хранится только в этом браузере', talk: 'Переговоры', rate: 'Твоя ставка'} : {rate: '01 / 04', brief: '02 / 04', services: '03 / 04', result: '04 / 04', kp: 'Предложение', history: 'Хранится только в этом браузере', talk: 'Переговоры'}
+  const back = {rate: 'home', brief: growth ? 'home' : 'rate', services: 'brief', result: 'services', kp: 'result', talk: origin, history: 'home'}
+  const step = growth ? {brief: '01 / 04', services: '02 / 04', result: '03 / 04', kp: '04 / 04', history: 'Хранится только в этом браузере', talk: 'Переговоры', rate: 'Твоя ставка'} : {rate: '01 / 05', brief: '02 / 05', services: '03 / 05', result: '04 / 05', kp: '05 / 05', history: 'Хранится только в этом браузере', talk: 'Переговоры'}
   const name = d => d.niche || d.goalText || modes.find(m => m[0] === d.mode)[1]
 
   function print(text) {
@@ -182,9 +180,9 @@ function App() {
         <small>{demo ? 'Пример · не сохраняется' : step[screen]}</small></div>}
 
       {screen === 'home' && <>
-        <div className="welcome"><small>Рабочее пространство · SMM</small><h1>Работай с ценой<br />уверенно</h1><p>Четыре самостоятельных инструмента. Выбирай то, что нужно сейчас.</p></div>
+        <div className="welcome"><small>Рабочее пространство · SMM</small><h1>Работай с ценой<br />уверенно</h1><p>Два сценария расчёта с готовым КП и отдельная шпаргалка по продажам.</p></div>
         <div className="modes modes-four">{modes.map(([id, t, desc, Icon], i) =>
-          <button key={id} onClick={() => id === 'talk' ? menu('talk') : id === 'kpHome' ? move('kpHome') : start(blank(id), id === 'growth' ? 'brief' : 'rate')}>
+          <button key={id} onClick={() => id === 'talk' ? menu('talk') : start(blank(id), id === 'growth' ? 'brief' : 'rate')}>
             <div className="row"><Icon /><small>0{i + 1}</small></div><h2>{t}</h2><span>{desc}</span><ArrowUpRight /></button>)}</div>
         <div className="row foot">
           <button onClick={() => { setDemo(example()); move('services') }}>Посмотреть пример <ArrowUpRight /></button>
@@ -365,17 +363,6 @@ function App() {
       </>}
       {screen === 'result' && !ready && <><p role="alert">{r.error}</p>{next('services', 'К услугам')}</>}
 
-      {screen === 'kpHome' && <>
-        <h1>Коммерческое предложение</h1>
-        <p>Выбери готовый расчёт, чтобы автоматически подставить услуги и стоимость, или создай предложение самостоятельно.</p>
-        <button className="primary" onClick={() => move('kpManual')}>Создать с нуля<ArrowRight /></button>
-        {store.projects.filter(d => evaluateProject(d, projectRate(d, store.rate)).ready).map(d => {
-          const c = evaluateProject(d, projectRate(d, store.rate)).r
-          return <div className="paper row" key={d.id}><div><h3>{name(d)}</h3><p>{d.mode === 'growth' ? 'Повышение чека' : 'Новый проект'} · {rub(c.price)}</p></div><button className="chip" onClick={() => { setKpOrigin('kpHome'); start(d, 'kp') }}>Собрать КП<ArrowRight /></button></div>
-        })}
-        {!store.projects.some(d => evaluateProject(d, projectRate(d, store.rate)).ready) && <p>Готовых расчётов пока нет. Можно составить КП с нуля.</p>}
-      </>}
-      {screen === 'kpManual' && <ManualProposal print={framed ? null : print} />}
       {screen === 'kp' && ready && <>
         <h1>Коммерческое предложение</h1>
         <section className="paper settings">
