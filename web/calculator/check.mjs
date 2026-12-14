@@ -51,9 +51,9 @@ const tp = tierPrices(r, tiers);
 assert.equal(tp[1].total, r.price);
 assert(tp[0].total < tp[1].total && tp[2].total > tp[1].total);
 const kp = proposal(p, r, {address: 'vy', three: true, pay: 'full', tiers});
-assert(kp.includes('12 текстов') && kp.includes('Оптимальный') && kp.includes('пришлите реквизиты'));
+assert(kp.includes('12 текстов') && kp.includes('Оптимальный') && kp.includes('предлагаю созвониться'));
 const kpTy = proposal(p, r, {address: 'ty', three: false, pay: 'half', tiers});
-assert(kpTy.includes('пришли реквизиты') && kpTy.includes('50%') && !kpTy.includes('Базовый'));
+assert(kpTy.includes('давай созвонимся') && kpTy.includes('50%') && !kpTy.includes('Базовый'));
 assert(!/—/.test(kp + kpTy));
 console.log('ok');
 // минуты
@@ -87,3 +87,9 @@ const gc = calculate({...p, mode: 'growth', fee: '20000', items: [line('copy', {
 assert.equal(gc.lines[0].extra, 4);
 assert.equal(gc.contractValue, 8 * gc.lines[0].unit);
 console.log('ok contract');
+
+// Настраиваемые поля КП и разные сценарии.
+const customKp = proposal(p, r, {address:'vy',three:false,pay:'full',tiers,details:{client:'Анна',compliment:'Понравилась ваша подача',experience:'3 года опыта',metrics:'24 заявки',proof:'Кейс А',evidence:'https://example.com/case'}});
+for (const t of ['Анна, добрый день!','Понравилась ваша подача','3 года опыта','24 заявки','Кейс А','https://example.com/case']) assert(customKp.includes(t));
+assert(!proposal(p,r,{address:'vy',three:false,pay:'full',tiers}).includes('Почему со мной можно работать'));
+console.log('ok proposal fields');
