@@ -37,12 +37,17 @@ export function Talk({data,calc,open}){
  const fill=(t,id)=>t.replace(/\[([^\]]+)\]/g,(m,k)=>{
   const v=(localFields[id]?.[k]??fields[k]??'').trim();
   if(k==='персонализация')return (personal[id]||[]).map((j,i)=>['Во-первых, ','Во-вторых, ','В-третьих, '][i]+personalOptions[j][1]).join('\n\n')+((personal[id]||[]).length?'\n\n':'');
-  if(k==='источник'&&section===0)return v?' '+v:'';
-  if(k==='деталь из контента'&&section===0)return v?'. Особенно понравилось: '+v:'';
+  if(k==='источник'&&id.startsWith('0:'))return v?' '+v:'';
+  if(k==='деталь из контента'&&id.startsWith('0:'))return v?'. Особенно понравилось: '+v:'';
   return v||m;
  }).replace(/^\[Клиент\],\s*/,'').replace(/^(добрый|доброе|привет)/i,s=>s[0].toUpperCase()+s.slice(1)).replace(/Меня зовут \[Специалист\]\.\s*/g,'').replace(/Меня зовут \[Специалист\],\s*/g,'').replace(/(^|\n\n)пишу вам/g,'$1Пишу вам').replace(/(^|\n\n)занимаюсь/g,'$1Занимаюсь').replace(/(^|\n\n)писала/g,'$1Писала');
  const sharedKeys=new Set(['Клиент','Специалист','Минимум','Цена','Текущий чек','Пакет']);
- const activeKeys=new Set(group.items.flatMap(it=>keys(it.text)));
+ const normalize=s=>s.toLowerCase().replace(/ё/g,'е').trim();
+ const q=normalize(query);
+ const allItems=SALES_GROUPS_V2.flatMap((g,gi)=>g.items.map((it,i)=>({it,id:gi+':'+i,groupIndex:gi,groupTitle:g.title})));
+ const terms=q.split(/\s+/).filter(Boolean);
+ const items=q?allItems.filter(({it,id,groupIndex,groupTitle})=>{const aliases=groupIndex===6?'игнор молчание не отвечают дожим':groupIndex===7?'игнор реактивация старая база повторный контакт':'';const hay=normalize([groupTitle,it.title,it.when,it.text,it.next,drafts[id]??fill(it.text,id),aliases].join(' '));return terms.every(term=>hay.includes(term));}):allItems.filter(x=>x.groupIndex===section);
+ const activeKeys=new Set(items.flatMap(({it})=>keys(it.text)));
  const choose=(i,scroll=false)=>{setSection(i);setQuery('');setCopied('');if(scroll)requestAnimationFrame(()=>document.querySelector('.sales-library .sales-heading')?.scrollIntoView({block:'start'}));};
  async function copy(text,id,event){
   const button=event.currentTarget;
@@ -50,22 +55,21 @@ export function Talk({data,calc,open}){
   try{await navigator.clipboard.writeText(text);setCopied(id);}
   catch{if(target){target.focus();target.select();try{setCopied(document.execCommand('copy')?id:'manual:'+id);}catch{setCopied('manual:'+id);}}}
  }
- const q=query.toLowerCase().trim();
- const items=group.items.map((it,i)=>({it,id:section+':'+i})).filter(({it})=>(it.title+' '+it.when+' '+it.text).toLowerCase().includes(q));
+ 
  const btn=(label,props)=>h('button',{type:'button',...props},label);
  const inputFields=fieldDefs.filter(([key])=>sharedKeys.has(key)&&activeKeys.has(key)).map(([key,label,placeholder])=>h('label',{key,className:key==='Пакет'?'sales-wide':''},label,h('input',{value:fields[key]||'',placeholder,onChange:event=>{const v=event.target.value;setFields(old=>({...old,[key]:v}));if(key==='Специалист'){try{localStorage.setItem('smm:sales:own-name',v)}catch{}}setCopied('');}})));
- const generated=data&&(section===2||section===9&&open?.mode==='growth')?h('details',{className:'sales-generated',key:'generated'},
+ const generated=!q&&data&&(section===2||section===9&&open?.mode==='growth')?h('details',{className:'sales-generated',key:'generated'},
   h('summary',null,section===2?'Готовые сообщения и КП из твоего расчёта':'Варианты изменения чека из твоего расчёта'),
   ...(section===2?[['Сообщение клиенту',data.message],['Краткое КП',data.kp],['Обоснование цены',data.reason]]:(data.choices||[])).filter(x=>x[1]).map(([label,value])=>h('div',{key:label,className:'sales-generated-item'},h('h3',null,label),h(CopyBox,{text:value,download:label==='Краткое КП'})))):null;
  return h('div',{className:'sales-library'},
-  h('aside',{className:'sales-sidebar'},h('nav',{'aria-label':'Этапы продаж',className:'sales-nav'},...SALES_GROUPS_V2.map((g,i)=>btn(h('span',{className:'sales-nav-label'},h('span',null,g.title),h('small',null,g.items.length)),{key:g.title,className:'chip','aria-pressed':section===i,onClick:()=>choose(i,true)}))),
+  h('aside',{className:'sales-sidebar'},h('nav',{'aria-label':'Этапы продаж',className:'sales-nav'},...SALES_GROUPS_V2.map((g,i)=>btn(h('span',{className:'sales-nav-label'},h('span',null,g.title),h('small',null,g.items.length)),{key:g.title,className:'chip','aria-pressed':!q&&section===i,onClick:()=>choose(i,true)}))),
    h('p',{className:'sales-hint'},'Отказ = прекращение касаний. Старую базу возвращаем с уместным новым поводом.')),
   h('section',{className:'sales-content'},
    inputFields.length?h('details',{className:'sales-fields'},h('summary',null,'Подставить свои данные'),h('div',{className:'sales-field-grid'},...inputFields),h('p',{className:'sales-hint'},'Заполни только нужное. Свое имя запоминается в браузере.')):null,
-   h('div',{className:'sales-heading'},h('small',null,'82 сценария · 10 разделов'),h('h2',null,group.title),h('p',null,group.subtitle)),
-   h('input',{className:'sales-search',type:'search','aria-label':'Поиск скриптов',placeholder:'Найти ситуацию или фразу в разделе…',value:query,onChange:event=>setQuery(event.target.value)}),
+   h('div',{className:'sales-heading'},h('small',null,'82 сценария · 10 разделов'),h('h2',null,q?'Результаты поиска':group.title),h('p',null,q?'Найдено: '+items.length+' из '+allItems.length+' сценариев':group.subtitle)),
+   h('div',{className:'sales-search-row'},h('input',{className:'sales-search',type:'search','aria-label':'Поиск по всей шпаргалке',placeholder:'Поиск по всей шпаргалке…',value:query,onChange:event=>{setQuery(event.target.value);setCopied('');}}),q?btn('Сбросить',{className:'chip',onClick:()=>setQuery('')}):null),
    generated,
-   ...items.map(({it,id})=>{
+   ...items.map(({it,id,groupTitle})=>{
     const value=drafts[id]??fill(it.text,id), nextIndex=SALES_GROUPS_V2.findIndex(g=>g.title===it.next);
     const situational=keys(it.text).filter(k=>!sharedKeys.has(k)&&k!=='персонализация');
     const chosen=personal[id]||[];
@@ -77,7 +81,7 @@ export function Talk({data,calc,open}){
        ...personalOptions.map(([label],i)=>btn(label,{key:i,className:'sales-preset','aria-pressed':chosen.includes(i),disabled:chosen.length>=3&&!chosen.includes(i),onClick:()=>{setPersonal(old=>({...old,[id]:chosen.includes(i)?chosen.filter(x=>x!==i):[...chosen,i]}));setCopied('');}}))):null,
      drafts[id]!==undefined?h('p',{className:'sales-when'},'Чтобы применить настройки к отредактированному тексту, нажми «Сбросить правки».'):null):null;
     return h('article',{className:'sales-card',key:id},
-     h('div',null,h('h3',null,it.title),h('p',{className:'sales-when'},it.when)),
+     h('div',null,q?h('p',{className:'sales-result-group'},groupTitle):null,h('h3',null,it.title),h('p',{className:'sales-when'},it.when)),
      opts,
      h('textarea',{'aria-label':'Редактируемый скрипт: '+it.title,value,rows:Math.max(3,Math.ceil(value.length/65)+value.split('\n').length),onChange:event=>{setDrafts(old=>({...old,[id]:event.target.value}));setCopied('');}}),
      h('div',{className:'sales-actions'},
@@ -85,5 +89,5 @@ export function Talk({data,calc,open}){
       nextIndex>=0?btn('Далее: '+SALES_GROUPS_V2[nextIndex].title,{className:'sales-next',onClick:()=>choose(nextIndex,true)}):h('span',{className:'sales-when'},'Далее: '+it.next),
       drafts[id]!==undefined?btn('Сбросить правки',{className:'sales-reset',onClick:()=>{setDrafts(old=>{const next={...old};delete next[id];return next;});setCopied('');}}):null));
    }),
-   !items.length?h('p',{className:'sales-hint'},'Нет подходящих ситуаций'):null));
+   !items.length?h('p',{className:'sales-hint'},'Ничего не найдено. Попробуй другое слово или фразу.'):null));
 }

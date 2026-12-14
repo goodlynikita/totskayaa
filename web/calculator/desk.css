@@ -51,3 +51,5 @@
 .sales-preset{color:#4d3529;border:1px solid #bfa58f;border-radius:30px;padding:8px 12px;font-size:12px}
 .sales-preset[aria-pressed=true]{background:#382721;color:#fff8f0;border-color:#382721}
 .sales-field-grid input:focus,.sales-situation input:focus{border-radius:10px;outline:2px solid #a77a5c;outline-offset:1px}
+
+.sales-search-row{display:flex;gap:8px;align-items:center;min-width:0}.sales-search-row input{flex:1;min-width:0}.sales-search-row .chip{flex:none}.sales-card .sales-result-group{font-size:11px;letter-spacing:.04em;color:#795d4d;margin-bottom:7px;font-weight:700}
