@@ -569,7 +569,42 @@ function paymentTerms(fields,pay,once){
  return 'Оплата: '+payment+'.'+(clean(fields.terms)?'\n'+clean(fields.terms):'');
 }
 
+function renderNewProposal({project,goal,platforms,price,work,packages,strategy,fields={},address='vy',pay='full',once=false}){
+ const ty=address==='ty',who=clean(fields.client),specialist=clean(fields.specialist),name=clean(project),out=[];
+ const greeting=who?who+(ty?', привет!':', приветствую!'):(ty?'Привет!':'Приветствую!');
+ out.push(greeting+' '+(specialist?'Меня зовут '+specialist+'. ':'')+(ty?'Спасибо, что нашлось время прочитать моё предложение.':'Спасибо, что согласились прочитать моё предложение.')+' Опишу всё кратко и по сути, а если зацепит, дальше уже созвонимся, познакомимся и обсудим детали сотрудничества))');
+ if(clean(fields.compliment))out.push(clean(fields.compliment));
+ const product=ty?'твой продукт':'ваш продукт',poss=ty?'твоих':'ваших',you=ty?'тебе':'вам';
+ out.push('Итак, тезисно, как я вижу работу с соцсетями'+(name?' для проекта «'+name+'»':'')+':\n\n❌ Можно вести соцсети, регулярно выкладывать контент и даже собирать хорошие охваты, но если аудитория не понимает, чем '+product+' отличается от других и почему стоит выбрать именно '+(ty?'тебя':'вас')+', то какой в этом смысл для бизнеса?\n\n❌ Далеко не все клиенты покупают с первого касания. Кто-то подписывается, кто-то наблюдает несколько недель или даже месяцев, и со всем этим вниманием нужно работать. Именно для этого и нужны соцсети, а не только для того, чтобы у бизнеса была красивая страница.\n\n❌ Как и в любом продвижении, разовые активности не дают системного роста. Важно, чтобы каждое действие в соцсетях было частью общей работы над узнаваемостью, доверием и интересом к продукту, а не просто очередной публикацией.');
+ if(clean(fields.observation))out.push('Что касается '+poss+' соцсетей, есть несколько моментов, которые хочу отдельно отметить:\n\n'+notes(fields.observation).map(s=>'❌ '+sentence(s)).join('\n\n'));
+ const context=[clean(fields.product)?'Продукт: '+clean(fields.product):'',clean(fields.audience)?'Аудитория: '+clean(fields.audience):'',clean(goal)?'Основная задача: '+clean(goal):''].filter(Boolean);
+ const approach=clean(fields.approach);
+ out.push('Что я предлагаю:\n\n🔥 '+(once?'Предлагаю начать с конкретных работ по '+(ty?'твоим':'вашим')+' соцсетям. Это позволит усилить выбранное направление продвижения и станет основой для дальнейшей работы.':'Предлагаю сделать соцсети полноценной частью продвижения '+(ty?'твоего':'вашего')+' бизнеса. Мне важно не просто выполнить определённое количество задач за месяц, а чтобы у каждой из них был смысл для проекта и чтобы в дальнейшем мы могли развивать то, что действительно работает.')+(approach?'\n\n'+approach:''));
+ if(context.length)out.push(context.join('\n'));
+ if(clean(platforms))out.push('Площадки, с которыми будем работать: '+sentence(platforms));
+ if(work&&!packages)out.push('Что именно предлагаю взять на себя:\n\n'+work);
+ const cases=[clean(fields.proof),clean(fields.evidence)].filter(Boolean);
+ if(cases.length)out.push('Вот несколько примеров моей работы:\n\n'+cases.join('\n\n'));
+ const benefits=[
+ 'Укрепление бренда: мне важно, чтобы аудитория не просто видела '+product+', а понимала его ценность и причины выбрать именно '+(ty?'тебя':'вас'),
+ 'Больше свободы: '+(ty?'тебе':'вам')+' не придётся самостоятельно заниматься задачами, которые мы включим в сотрудничество',
+ 'Возможность масштабироваться: отдельные задачи по соцсетям можно будет развивать в единую систему продвижения по мере роста проекта',
+ ...notes(fields.benefit)
+ ];
+ out.push('В чем выгода работы со мной:\n\n'+bullets(benefits.map(sentence)));
+ const experience=[clean(fields.experience),clean(fields.metrics)?'Если опираться на мои цифры и опыт, то они выглядят следующим образом:\n\n'+notes(fields.metrics).map(s=>'• '+s).join('\n\n'):''].filter(Boolean);
+ out.push('Почему предлагаю '+you+' поработать вместе:\n\n'+(experience.length?experience.join('\n\n'):'Мне нравится подход, в котором SMM не существует отдельно от бизнеса. Ведь задача не в том, чтобы просто закрыть контент-план или сделать красивый профиль, а в том, чтобы понимать, какую роль соцсети играют в развитии проекта и как эту роль можно усилить. Именно из этого я и предлагаю исходить в нашей работе.'));
+ if(clean(fields.forecast))out.push('Если опираться на исходные данные, можно прикинуть экономику проекта:\n\n'+clean(fields.forecast)+'\n\nБолее точные цифры сможем обсудить после знакомства с проектом. Это пример расчёта, а не гарантия результата.');
+ if(packages)out.push('Варианты сотрудничества:\n\n'+packages);
+ if(strategy)out.push(strategy);
+ if(!packages&&price)out.push('Стоимость работы: '+price+'.');
+ if(price||packages||clean(fields.terms))out.push(paymentTerms(fields,pay,once));
+ out.push(clean(fields.next)||(ty?'Всё, что нужно сейчас, это созвониться со мной, где мы познакомимся лично, обсудим идеи конкретно для твоего проекта, я отвечу на вопросы и сможем определиться с датой старта и условиями)':'Всё, что нужно сейчас, это созвониться со мной, где мы познакомимся лично, обсудим идеи конкретно для вашего проекта, я отвечу на вопросы и сможем определиться с датой старта и условиями)'));
+ return out.filter(Boolean).join('\n\n')
+}
+
 function renderProposal({project,goal,platforms,mode,current,price,work,packages,strategy,fields={},address='vy',pay='full',extra='',autoApproach='',autoBenefit=[],autoProblem=[],compact=false,once=false}){
+ if(mode!=='growth')return renderNewProposal({project,goal,platforms,price,work,packages,strategy,fields,address,pay,once});
  const ty=address==='ty',growth=mode==='growth',who=clean(fields.client),specialist=clean(fields.specialist),name=clean(project),out=[];
  const greeting=who?who+(ty?', привет!':', приветствую!'):(ty?'Привет!':'Приветствую!');
  if(growth)out.push(greeting+' Хочу обсудить нашу дальнейшую работу'+(name?' по проекту «'+name+'»':'')+'. За время сотрудничества уже стало понятнее, какой объём задач требуется проекту. Предлагаю сверить его с текущими условиями и определить формат работы на следующий период)');
