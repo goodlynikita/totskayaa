@@ -40,3 +40,14 @@
 .sales-generated-item .reply{padding:18px}
 @media(max-width:800px){.sales-library{grid-template-columns:1fr;gap:16px}.sales-sidebar{position:static}.sales-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.sales-nav .chip{font-size:12px;padding:9px 10px;min-height:46px}.sales-card textarea{font-size:16px}.sales-fields,.sales-generated{padding:14px}}
 @media(max-width:380px){.sales-field-grid{grid-template-columns:1fr}.sales-wide{grid-column:auto}}
+
+.sales-situation{padding:12px 14px;border:1px solid #bfa58f;border-radius:14px;background:#f8eddf}
+.sales-situation summary{color:#6b4a38;font-size:13px}
+.sales-situation[open] summary{margin-bottom:12px}
+.sales-situation label{color:#6b4a38;font-size:12px;min-width:0;margin:8px 0}
+.sales-situation input{font-size:14px;padding:9px 10px;border-radius:10px}
+.sales-presets{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
+.sales-presets p{width:100%;margin-bottom:3px}
+.sales-preset{color:#4d3529;border:1px solid #bfa58f;border-radius:30px;padding:8px 12px;font-size:12px}
+.sales-preset[aria-pressed=true]{background:#382721;color:#fff8f0;border-color:#382721}
+.sales-field-grid input:focus,.sales-situation input:focus{border-radius:10px;outline:2px solid #a77a5c;outline-offset:1px}
