@@ -2,7 +2,7 @@ import { readFile, access, copyFile, cp, rm } from 'node:fs/promises';
 
 const from = (path) => new URL(path, import.meta.url);
 await access(from('../dist/index.html'));
-const directories = ['assets', 'program', 'practice', 'calculator'];
+const directories = ['assets', 'program', 'practice', 'calculator', 'offer', 'privacy'];
 for (const directory of directories) await access(from('../dist/' + directory + '/'));
 
 // Keep the standalone tool out of sales navigation.
