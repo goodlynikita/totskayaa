@@ -14,8 +14,7 @@ export const priceText = t => t.hasOnce ? rub(t.total) + ' за первый м�
 const names = ['Базовый', 'Оптимальный', 'Максимум'];
 const pays = {full: '100% предоплата за месяц', half: '50% до начала месяца, 50% в середине месяца'};
 const months = n => n + ' ' + pl(n, ['месяца', 'месяцев', 'месяцев']);
-// Adapted from GOODLY's marketing and online/offline school proposals.
-// Only user-provided facts, cases and forecasts are included.
+// GOODLY marketing proposal base: 13b7a3beaeb7809e924ac311f9dcd85c, 1637a3beaeb78019bd6ffef79c4f002e.
 const servicePitch = {
   "strategy": "разобрать проект и определить, на чём строить продвижение, чтобы не тратить время и бюджет на случайные действия",
   "audit": "разобрать текущие соцсети и выделить то, что стоит усилить в первую очередь",
@@ -39,52 +38,133 @@ const servicePitch = {
   "moder": "взять на себя комментарии и обработку обращений",
   "report": "регулярно разбирать показатели и обсуждать, какие действия стоит продолжать, а какие менять"
 };
-const offerLinks = [
-  {
-    "ids": [
+const proposalProfiles = [
+  [
+    [
       "target",
       "bot"
     ],
-    "problem": "Сам по себе рекламный трафик ещё не решает задачу продаж: важно, куда приходит человек после первого касания и что происходит дальше.",
-    "offer": "Предлагаю объединить рекламу и чат-бота в одну связку. С рекламы будем привлекать аудиторию, а внутри бота знакомить её с предложением и вести к согласованному целевому действию.",
-    "benefit": "Работа с аудиторией не будет заканчиваться на рекламном объявлении: появится следующий шаг после первого касания."
-  },
-  {
-    "ids": [
+    true,
+    "Разовый запуск одного канала привлечения клиентов сам по себе не создаёт систему продаж. Важно не просто привести человека, а продумать, что будет происходить после первого касания.",
+    "объединить каналы трафика и воронку продаж: через рекламу привлекать новую аудиторию, а внутри чат-бота знакомить её с продуктом и вести к следующему целевому действию",
+    "Простота масштабирования: появится связка, которую можно тестировать и дорабатывать, а не каждый раз начинать с нуля"
+  ],
+  [
+    [
       "lead",
       "bot"
     ],
-    "problem": "Не каждый человек готов купить сразу после знакомства с продуктом. Если не дать ему повод продолжить общение, часть интереса может потеряться.",
-    "offer": "Предлагаю сделать связку из полезного материала и бота: сначала дать человеку ценность, затем познакомить его с продуктом через заранее подготовленный сценарий.",
-    "benefit": "Часть общения с заинтересованными людьми можно перенести из ручной переписки в автоматический сценарий."
-  },
-  {
-    "ids": [
-      "plan",
-      "copy"
-    ],
-    "problem": "Регулярные публикации сами по себе не объясняют, почему человеку стоит выбрать именно этот продукт. Важна связь между темами контента, потребностями аудитории и предложением.",
-    "offer": "Предлагаю выстроить контент вокруг задач бизнеса: заранее определить темы, которые раскрывают продукт, помогают разобраться в его ценности и отвечают на вопросы потенциальных клиентов, затем подготовить сами публикации.",
-    "benefit": "Контент будет связан с продуктом и задачей бизнеса, а не сводиться к постингу ради количества."
-  },
-  {
-    "ids": [
+    true,
+    "Не все готовы покупать при первом знакомстве с продуктом. Если не дать человеку повод продолжить общение, часть интереса может потеряться.",
+    "связать полезный материал с чат-ботом: сначала познакомить аудиторию с экспертностью, а затем через подготовленный сценарий показать продукт",
+    "Больше свободы: часть общения с заинтересованными людьми можно перевести из ручной переписки в автоматический сценарий"
+  ],
+  [
+    [
       "script",
+      "shoot",
       "montage"
     ],
-    "problem": "У красивого ролика может не быть ясной идеи. Поэтому важно продумывать смысл ещё до монтажа.",
-    "offer": "Предлагаю связать сценарии и монтаж: сначала определить идею и последовательность кадров, затем собрать ролики, в которых эта мысль будет понятна зрителю.",
-    "benefit": "Видео будут строиться вокруг конкретных смыслов, а не только визуального оформления."
-  },
-  {
-    "ids": [
+    true,
+    "Съёмка ради съёмки часто превращается в набор красивых кадров без понятной идеи. Смысл ролика важно продумать ещё до съёмки.",
+    "выстроить производство роликов от идеи и сценария до съёмки и монтажа",
+    "Больше свободы: не придётся отдельно координировать сценарии, съёмку и монтаж"
+  ],
+  [
+    [
       "strategy",
       "report"
     ],
-    "problem": "Без понимания, зачем выполняется каждое действие, сложно оценивать продвижение и выбирать, что масштабировать.",
-    "offer": "Предлагаю связать стратегию с регулярной аналитикой. Сначала определим приоритеты, а затем будем возвращаться к ним на основе фактических показателей.",
-    "benefit": "Решения о дальнейшем продвижении можно будет обсуждать на основе данных, а не впечатлений."
-  }
+    true,
+    "Когда маркетинг строится на отдельных действиях, трудно понять, что приносит результат, а что просто расходует ресурсы.",
+    "связать стратегию с регулярной аналитикой: определить приоритеты, а затем корректировать действия по фактическим показателям",
+    "Простота масштабирования: можно будет выбирать направления для дальнейшего развития на основе данных"
+  ],
+  [
+    [
+      "plan",
+      "copy",
+      "postdesign",
+      "carousel",
+      "storytext",
+      "stories",
+      "adapt"
+    ],
+    false,
+    "Просто регулярно выкладывать контент мало. Если он не раскрывает ценность продукта и не отвечает на вопросы аудитории, публикации могут собирать реакции, но не помогать человеку принять решение.",
+    "сделать контент частью продвижения продукта, раскрывать его ценность и отвечать на вопросы аудитории через выбранные форматы",
+    "Укрепление позиционирования: контент будет связан с продуктом и задачей бизнеса, а не сводиться к постингу ради количества"
+  ],
+  [
+    [
+      "strategy",
+      "audit"
+    ],
+    false,
+    "Пока не определены точки роста проекта, легко потратить время и бюджет на действия, которые не решают главную задачу бизнеса.",
+    "начать с выбранных аналитических работ, определить приоритеты и понять, что стоит усилить в первую очередь",
+    "Понятное направление: дальнейшие действия можно будет выбирать исходя из задач проекта, а не случайных идей"
+  ],
+  [
+    [
+      "design"
+    ],
+    false,
+    "Первое знакомство с проектом влияет на то, продолжит ли человек изучать предложение. Если продукт и способ обращения не считываются, часть внимания может потеряться.",
+    "доработать оформление сообщества, чтобы человеку было проще понять предложение и найти нужную информацию",
+    "Понятное первое впечатление: упаковка поможет аудитории быстрее разобраться в продукте"
+  ],
+  [
+    [
+      "turnkey",
+      "script",
+      "shoot",
+      "montage",
+      "photo"
+    ],
+    false,
+    "Визуальному контенту недостаточно просто выглядеть красиво. Важно, чтобы он раскрывал продукт и его особенности.",
+    "усилить визуальную коммуникацию через выбранные форматы фото и видео",
+    "Узнаваемость: визуальные материалы помогут последовательно показывать продукт и его особенности"
+  ],
+  [
+    [
+      "target",
+      "promo"
+    ],
+    false,
+    "Разовые активности дают ограниченный период внимания. Для системного продвижения важно регулярно знакомить новую аудиторию с продуктом и понимать, какие способы привлечения работают.",
+    "подключить согласованные каналы продвижения и тестировать подходы, которые вызывают отклик у аудитории",
+    "Новые точки контакта: продвижение не будет ограничиваться уже знакомой аудиторией"
+  ],
+  [
+    [
+      "lead",
+      "bot"
+    ],
+    false,
+    "Не все готовы принимать решение о покупке при первом знакомстве. Важно дать заинтересованному человеку понятный следующий шаг.",
+    "доработать путь заинтересованной аудитории с помощью выбранного инструмента",
+    "Дополнительная точка контакта: у человека появится возможность продолжить знакомство с продуктом"
+  ],
+  [
+    [
+      "moder"
+    ],
+    false,
+    "Привлечь внимание мало. Важно, чтобы вопросы и обращения потенциальных клиентов не оставались без ответа.",
+    "взять на себя согласованную работу с комментариями и обращениями",
+    "Больше времени на бизнес: часть регулярной коммуникации с аудиторией не придётся вести самостоятельно"
+  ],
+  [
+    [
+      "report"
+    ],
+    false,
+    "Без регулярного анализа сложно отличить работающие действия от тех, которые не дают нужного отклика.",
+    "регулярно разбирать показатели и на их основе обсуждать дальнейшие действия",
+    "Прозрачность: результаты можно будет обсуждать по фактическим данным"
+  ]
 ];
 
 function sentence(v){const s=clean(v);return s?s+(/[.!?…]$/.test(s)?'':'.'):'';}
@@ -106,26 +186,15 @@ function formatScope(lines){
  }).join('\n\n');
 }
 
-function matchLinks(lines,inside){
- const ids=new Set(lines.map(l=>l.s.id));if(inside)ids.add('strategy');
- const matches=[],used=new Set();
- for(const c of offerLinks)if(c.ids.every(id=>ids.has(id))&&c.ids.every(id=>!used.has(id))){matches.push(c);c.ids.forEach(id=>used.add(id));}
- return {matches,used,ids};
-}
+function notes(v){return clean(v).split(/\n+/).map(s=>s.trim().replace(/^(?:❌|🔥|•|[-*])\s*/u,'')).filter(Boolean)}
 
-function businessIdea(lines,inside,compact,ty){
- const {matches,used,ids}=matchLinks(lines,inside);
- const remaining=[...ids].filter(id=>!used.has(id)&&servicePitch[id]).map(id=>servicePitch[id]);
- const idea=matches.map(c=>c.offer);
- if(remaining.length)idea.push((idea.length?'Также предлагаю ':'Предлагаю ')+remaining.join('; ')+'.');
- let benefit=matches.map(c=>c.benefit);
- if(!compact){
-  if(ids.has('turnkey'))benefit.push('Не нужно отдельно координировать сценарии, съёмку и монтаж: весь цикл производства роликов будет в одних руках.');
-  if(ids.has('target')&&!used.has('target'))benefit.push('Можно проверять рекламные гипотезы на данных и направлять бюджет туда, где есть отклик аудитории.');
-  if(ids.has('moder'))benefit.push('Обращения не придётся полностью обрабатывать самостоятельно: эту часть работы беру на себя.');
-  if(ids.has('report')&&!used.has('report'))benefit.push('По отчёту будет видно, какие действия выполнены и как меняются показатели.');
- }
- return {problem:compact?'':matches.map(c=>c.problem).join('\n\n'),idea:idea.join('\n\n'),benefit:bullets(benefit)};
+function businessIdea(lines,inside){
+ const ids=new Set(lines.map(l=>l.s.id));if(inside)ids.add('strategy');
+ const used=new Set(),selected=[];
+ for(const m of proposalProfiles){const a=m[0].filter(id=>ids.has(id)&&!used.has(id));if(m[1]?a.length===m[0].length:a.length>0){selected.push(m);a.forEach(id=>used.add(id))}}
+ const actions=selected.map(m=>m[3]).concat([...ids].filter(id=>!used.has(id)&&servicePitch[id]).map(id=>servicePitch[id]));
+ if(lines.length===1&&!inside&&servicePitch[lines[0].s.id])actions.splice(0,actions.length,servicePitch[lines[0].s.id]);
+ return {problem:selected.slice(0,3).map(m=>m[2]),idea:actions.length?'Предлагаю '+actions[0]+'.'+(actions.length>1?'\n\nКроме этого, предлагаю '+actions.slice(1).join('; а также ')+'.':''):'',benefit:selected.map(m=>m[4])}
 }
 
 function paymentTerms(fields,pay,once){
@@ -133,38 +202,38 @@ function paymentTerms(fields,pay,once){
  return 'Оплата: '+payment+'.'+(clean(fields.terms)?'\n'+clean(fields.terms):'');
 }
 
-export function renderProposal({project,goal,platforms,mode,current,price,work,packages,strategy,fields={},address='vy',pay='full',extra='',autoApproach='',autoBenefit='',autoProblem='',compact=false,once=false}){
- const ty=address==='ty',growth=mode==='growth',who=clean(fields.client),specialist=clean(fields.specialist),name=clean(project);
- const out=[who?who+(ty?', привет!':', добрый день!'):(ty?'Привет!':'Добрый день!')];
- if(growth)out.push('Хочу обсудить нашу дальнейшую работу'+(name?' над проектом «'+name+'»':'')+' и актуализировать условия.');
- else{
-  if(specialist)out.push('Меня зовут '+specialist+'.');
-  if(!compact)out.push(ty?'Опишу, какую вижу идею для '+(name?'проекта «'+name+'»':'твоего проекта')+'. Если откликнется, обсудим детали лично)':'Опишу, какую вижу идею для '+(name?'проекта «'+name+'»':'вашего проекта')+'. Если откликнется, обсудим детали лично)');
+export function renderProposal({project,goal,platforms,mode,current,price,work,packages,strategy,fields={},address='vy',pay='full',extra='',autoApproach='',autoBenefit=[],autoProblem=[],compact=false,once=false}){
+ const ty=address==='ty',growth=mode==='growth',who=clean(fields.client),specialist=clean(fields.specialist),name=clean(project),out=[];
+ const greeting=who?who+(ty?', привет!':', приветствую!'):(ty?'Привет!':'Приветствую!');
+ if(growth)out.push(greeting+' Хочу обсудить нашу дальнейшую работу'+(name?' по проекту «'+name+'»':'')+'. За время сотрудничества уже стало понятнее, какой объём задач требуется проекту. Предлагаю сверить его с текущими условиями и определить формат работы на следующий период)');
+ else out.push(greeting+' '+(specialist?'Меня зовут '+specialist+'. ':'')+(ty?'Спасибо, что нашлось время прочитать моё предложение.':'Спасибо, что согласились прочитать моё предложение.')+' Опишу всё кратко и по сути, а если зацепит, дальше уже созвонимся, познакомимся и обсудим детали сотрудничества))');
+ if(clean(fields.compliment))out.push('Почему хочу поработать именно '+(ty?'с тобой':'с вами')+':\n\n'+clean(fields.compliment));
+ const context=[name?'Проект: '+name:'',clean(fields.product)?'Продукт: '+clean(fields.product):'',clean(fields.audience)?'Аудитория: '+clean(fields.audience):'',clean(goal)?'Задача: '+clean(goal):''].filter(Boolean);
+ if(context.length)out.push(context.join('\n'));
+ if(growth){if(extra)out.push(extra);if(clean(fields.observation))out.push('Что вижу по нашей работе:\n\n'+notes(fields.observation).map(s=>'• '+sentence(s)).join('\n\n'))}
+ else {
+ const actual=notes(fields.observation),general=Array.isArray(autoProblem)?autoProblem:notes(autoProblem);
+ const problems=actual.length?actual:general;
+ if(problems.length)out.push('Итак, тезисно, '+(actual.length?'что вижу в проекте':'что важно учесть в продвижении')+':\n\n'+problems.map(s=>'❌ '+sentence(s)).join('\n\n'))
  }
- if(clean(fields.compliment))out.push(clean(fields.compliment));
- const observation=clean(fields.observation);
- if(observation)out.push(observation);
- if(!growth&&!compact&&!observation&&autoProblem)out.push(autoProblem);
- if(clean(goal))out.push('Основная задача: '+sentence(goal));
- if(extra)out.push(extra);
- const approach=clean(fields.approach)||autoApproach;
- if(approach)out.push((compact?'':growth?'Что предлагаю изменить:\n\n':'Что я предлагаю:\n\n')+approach);
- const p=clean(platforms);if(p)out.push('Площадки: '+sentence(p));
+ const ideas=[autoApproach,clean(fields.approach)].filter(Boolean);
+ if(ideas.length)out.push((growth?'Что предлагаю изменить:':'Что я предлагаю:')+'\n\n🔥 '+ideas.join('\n\n'));
+ if(clean(platforms))out.push('Площадки, с которыми будем работать: '+sentence(platforms));
  const cases=[clean(fields.proof),clean(fields.evidence)].filter(Boolean);
  if(cases.length)out.push('Вот несколько примеров моей работы:\n\n'+cases.join('\n\n'));
- const benefit=clean(fields.benefit)||(!compact?autoBenefit:'');
- if(benefit)out.push('В чем выгода:\n\n'+benefit);
- const experience=[clean(fields.experience),clean(fields.metrics)?'Результаты в цифрах:\n'+clean(fields.metrics):''].filter(Boolean);
- if(experience.length)out.push((growth?'Опыт и результаты:':'Почему предлагаю поработать вместе:')+'\n\n'+experience.join('\n\n'));
- if(clean(fields.forecast))out.push('Как может выглядеть экономика проекта:\n\n'+clean(fields.forecast)+'\n\nЭто пример расчёта на заданных предположениях, не гарантия результата.');
- if(work)out.push((compact?'В стоимость входит:\n':growth?'Что входит в обновлённый пакет:\n\n':packages?'Состав оптимального пакета:\n\n':'Что именно беру на себя:\n\n')+work);
+ const benefits=[...(Array.isArray(autoBenefit)?autoBenefit:notes(autoBenefit)),...notes(fields.benefit)];
+ if(benefits.length)out.push('В чем выгода '+(growth?'дальнейшего сотрудничества':'работы со мной')+':\n\n'+bullets(benefits.map(sentence)));
+ const experience=[clean(fields.experience),clean(fields.metrics)?'Если опираться на мои цифры и опыт, то они выглядят следующим образом:\n\n'+notes(fields.metrics).map(s=>'• '+s).join('\n\n'):''].filter(Boolean);
+ if(experience.length)out.push((growth?'Опыт и результаты:':'Почему предлагаю '+(ty?'тебе':'вам')+' поработать вместе:')+'\n\n'+experience.join('\n\n'));
+ if(clean(fields.forecast))out.push('Если опираться на исходные данные, можно прикинуть экономику проекта:\n\n'+clean(fields.forecast)+'\n\nБолее точные цифры сможем обсудить после знакомства с проектом. Это пример расчёта, а не гарантия результата.');
+ if(work&&!packages)out.push((growth?'Что будет входить в обновлённый пакет:':'Что именно беру на себя:')+'\n\n'+work);
+ if(packages)out.push('Варианты сотрудничества:\n\n'+packages);
  if(strategy)out.push(strategy);
  if(growth&&current>0)out.push('Сейчас стоимость нашей работы составляет '+rub(current)+' в месяц.');
- if(packages)out.push('Варианты сотрудничества:\n\n'+packages);
- else if(price)out.push((growth?'Предлагаю согласовать новый чек: ':'Стоимость: ')+price+'.');
+ if(!packages&&price)out.push((growth?'Предлагаю согласовать новый чек: ':'Стоимость работы: ')+price+'.');
  out.push(paymentTerms(fields,pay,once));
- out.push(clean(fields.next)||(growth?(ty?'Давай согласуем объём и дату перехода на новые условия.':'Предлагаю согласовать объём и дату перехода на новые условия.'):(compact?(ty?'Если подходит, давай согласуем задачу и сроки.':'Если подходит, предлагаю согласовать задачу и сроки.'):(ty?'Если актуально, давай созвонимся, обсудим идеи и определим дату старта.':'Если актуально, предлагаю созвониться, обсудить идеи и определить дату старта.'))));
- return out.filter(Boolean).join('\n\n');
+ out.push(clean(fields.next)||(growth?(ty?'Давай созвонимся, обсудим фактический объём и согласуем дату перехода на новые условия)':'Предлагаю созвониться, обсудить фактический объём и согласовать дату перехода на новые условия)'):(ty?'Если актуально, давай созвонимся: познакомимся лично, обсудим идеи именно для твоего проекта, отвечу на вопросы и определим даты старта и условия)':'Если актуально, предлагаю созвониться: познакомимся лично, обсудим идеи именно для вашего проекта, отвечу на вопросы и определим даты старта и условия)')));
+ return out.filter(Boolean).join('\n\n')
 }
 
 export function proposal(p,r,kp){
@@ -179,7 +248,8 @@ export function proposal(p,r,kp){
  const packages=kp.three?tiers.flatMap((t,i)=>t.items.length?[names[i]+(i===1?' (рекомендую)':'')+' · '+formatPrice(t)+'\n'+bullets(t.items.map(lineScope))]:[]).join('\n\n'):'';
  const extraLines=p.mode==='growth'?r.lines.filter(l=>l.extra>0):[];
  const extra=extraLines.length?'Фактический объём работы уже отличается от первоначальных договорённостей:\n'+bullets(extraLines.map(l=>describe({...l,count:Math.min(l.extra,l.count)})+' сверх согласованного объёма')):'';
- const content=businessIdea(r.lines,r.inside,compact,ty);
+ const content=businessIdea(r.lines,r.inside);
+ if(p.mode==='growth')content.idea='Предлагаю зафиксировать в новом пакете тот объём работ, который нужен проекту на следующий период.'+(extra?' Так дополнительные задачи будут учтены в стоимости, а не оставаться за рамками договорённостей.':'');
  const work=compact?lineScope(r.lines[0]):formatScope(r.lines);
  return renderProposal({project:p.niche,goal:p.goalText,platforms:(p.platforms||[]).join(', '),mode:p.mode,current:r.fee,price:formatPrice(selected),work,packages,strategy,fields:kp.details||{},address:kp.address,pay:kp.pay,extra,autoApproach:content.idea,autoBenefit:content.benefit,autoProblem:content.problem,compact,once:r.hasOnce&&r.monthly===0});
 }
