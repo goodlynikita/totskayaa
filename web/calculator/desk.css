@@ -53,3 +53,5 @@
 .sales-field-grid input:focus,.sales-situation input:focus{border-radius:10px;outline:2px solid #a77a5c;outline-offset:1px}
 
 .sales-search-row{display:flex;gap:8px;align-items:center;min-width:0}.sales-search-row input{flex:1;min-width:0}.sales-search-row .chip{flex:none}.sales-card .sales-result-group{font-size:11px;letter-spacing:.04em;color:#795d4d;margin-bottom:7px;font-weight:700}
+
+.sales-profile{display:grid;gap:7px;padding:16px 18px;background:#30221c;border:1px solid #ffffff28;border-radius:18px}.sales-profile label{display:grid;gap:8px;max-width:340px;color:#f0dfcf;font-size:14px}.sales-profile input{font-size:16px;border-radius:13px}.sales-profile .sales-hint{margin:0}.sales-profile input:focus{outline:2px solid #a77a5c;outline-offset:1px;border-radius:13px}
