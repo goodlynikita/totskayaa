@@ -47,8 +47,8 @@ const example = () => {
 }
 
 const modes = [
-  ['new', 'Новый проект', 'Рассчитай ставку и стоимость услуг', Layers],
-  ['growth', 'Повышение чека', 'Сверь текущую оплату с реальной работой', TrendingUp],
+  ['new', 'У меня новый клиент', 'Собери пакет и отправь предложение', Layers],
+  ['growth', 'Хочу зарабатывать больше', 'Сравни чек с объёмом работы', TrendingUp],
   ['talk', 'Шпаргалка по продажам', 'От первого сообщения до сделки', MessagesSquare],
 ]
 
@@ -183,7 +183,7 @@ function App() {
         <div className="welcome"><small>Рабочее пространство · SMM</small><h1>Работай с ценой<br />уверенно</h1><p>Два сценария расчёта с готовым КП и отдельная шпаргалка по продажам.</p></div>
         <div className="modes modes-four">{modes.map(([id, t, desc, Icon], i) =>
           <button key={id} onClick={() => id === 'talk' ? menu('talk') : start(blank(id), id === 'growth' ? 'brief' : 'rate')}>
-            <div className="row"><Icon /><small>0{i + 1}</small></div><h2>{t}</h2><span>{desc}</span><ArrowUpRight /></button>)}</div>
+            <div className="row"><Icon /><small>0{i + 1}</small></div><h2>{t}</h2><span>{desc}</span></button>)}</div>
         <div className="row foot">
           <button onClick={() => { setDemo(example()); move('services') }}>Посмотреть пример <ArrowUpRight /></button>
           {store.projects.some(x => x.id === store.active) && <button onClick={() => start(p, 'services')}>Продолжить расчёт <ArrowRight /></button>}

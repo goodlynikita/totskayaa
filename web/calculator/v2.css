@@ -70,7 +70,7 @@ label.count{max-width:none!important;flex:none}
 
 /* Four independent tools; only explicit actions transfer project data. */
 .welcome>p{margin-top:12px;color:#d0b7a8;max-width:60ch}
-.modes.modes-four{grid-template-columns:repeat(2,minmax(0,1fr))}.modes.modes-four>button:last-child{grid-column:1/-1}
+.modes.modes-four{grid-template-columns:repeat(3,minmax(0,1fr))}
 .modes-four button{min-height:190px;justify-content:space-between}
 .kp-settings .kp-fields{gap:18px;align-items:start}
 .kp-field{display:grid;gap:8px;min-width:0;font-size:14px;font-weight:700}
