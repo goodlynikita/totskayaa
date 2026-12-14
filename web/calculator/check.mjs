@@ -91,5 +91,11 @@ console.log('ok contract');
 // Настраиваемые поля КП и разные сценарии.
 const customKp = proposal(p, r, {address:'vy',three:false,pay:'full',tiers,details:{client:'Анна',compliment:'Понравилась ваша подача',experience:'3 года опыта',metrics:'24 заявки',proof:'Кейс А',evidence:'https://example.com/case'}});
 for (const t of ['Анна, добрый день!','Понравилась ваша подача','3 года опыта','24 заявки','Кейс А','https://example.com/case']) assert(customKp.includes(t));
-assert(!proposal(p,r,{address:'vy',three:false,pay:'full',tiers}).includes('Почему со мной можно работать'));
+assert(!proposal(p,r,{address:'vy',three:false,pay:'full',tiers}).includes('Почему предлагаю поработать вместе:'));
 console.log('ok proposal fields');
+
+const singlePost={...p,niche:'',goalText:'',platforms:[],items:[line('copy',{time:'1'})]};
+const singleR=calculate(singlePost,{known:true,rate:'1000',buffer:'0'});
+const shortKp=proposal(singlePost,singleR,{address:'vy',three:false,pay:'full',tiers:defaultTiers(singleR.lines)});
+assert(shortKp.length<500 && shortKp.includes('1 текст для поста') && !shortKp.includes('рекламный бюджет'));
+console.log('ok short proposal');
